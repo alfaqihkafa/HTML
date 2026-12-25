@@ -1,0 +1,1934 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Skyora — Prototipe Interaktif Pemesanan Tiket Pesawat</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      --primary: #154360;
+      --accent: #2980B9;
+      --bg: #F5F7FA;
+      --text: #212F3D;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background-color: #dce4ec;
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .app-shell {
+      max-width: 390px;
+      min-height: 100vh;
+      background-color: var(--bg);
+      box-shadow: 0 25px 50px -12px rgba(21, 67, 96, 0.28);
+    }
+    @media (max-width: 420px) {
+      body { background-color: var(--bg); }
+      .app-shell { max-width: 100%; box-shadow: none; }
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-start min-h-screen py-0 sm:py-6">
+
+  <!-- Toast Notification (Pengganti alert) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] hidden max-w-[360px] w-[92%] px-4 py-3 rounded-2xl bg-[#154360] text-white text-xs font-bold shadow-xl flex items-center gap-2.5 border border-sky-400/30">
+    <i id="toastIcon" class="fa-solid fa-circle-info text-sky-300 shrink-0"></i>
+    <span id="toastText" class="leading-snug">Notifikasi</span>
+  </div>
+
+  <!-- Container Aplikasi Mobile-First (390px di Desktop) -->
+  <div class="app-shell w-full flex flex-col relative overflow-x-hidden sm:rounded-[32px] border-x sm:border border-slate-300/80">
+
+    <!-- Header Utama Skyora + Navigasi Demo IMK -->
+    <header id="appHeader" class="hidden sticky top-0 z-30 bg-[#154360] text-white px-4 pt-3.5 pb-2.5 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+            <i class="fa-solid fa-plane-departure text-sky-200 text-sm"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight leading-none">Skyora</h1>
+            <p class="text-[10px] text-sky-200 font-medium mt-0.5">All-In • WCAG 2.2 • Split-Pay</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span id="headerScreenLabel" class="text-[10px] font-bold px-2 py-1 rounded-full bg-white/15 border border-white/20">01 / Cari</span>
+          <button type="button" onclick="window.logoutUser()" title="Keluar Akun" aria-label="Keluar Akun"
+            class="w-7 h-7 rounded-full bg-white/15 hover:bg-red-500/80 border border-white/25 flex items-center justify-center transition">
+            <i class="fa-solid fa-right-from-bracket text-[10px]"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigasi Bar Kecil untuk Demo IMK -->
+      <nav aria-label="Navigasi Layar Demo" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-2.5 pb-0.5">
+        <button type="button" data-nav="screen-01" onclick="window.goToScreen('screen-01')" class="nav-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white text-[#154360]">01 Cari</button>
+        <button type="button" data-nav="screen-02" onclick="window.goToScreen('screen-02')" class="nav-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white/15 text-white hover:bg-white/25">02 Hasil</button>
+        <button type="button" data-nav="screen-03" onclick="window.goToScreen('screen-03')" class="nav-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white/15 text-white hover:bg-white/25">03 Data</button>
+        <button type="button" data-nav="screen-03b" onclick="window.goToScreen('screen-03b')" class="nav-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white/15 text-white hover:bg-white/25">03b Kursi</button>
+        <button type="button" data-nav="screen-03c" onclick="window.goToScreen('screen-03c')" class="nav-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white/15 text-white hover:bg-white/25">03c Add-ons</button>
+        <button type="button" data-nav="screen-04" onclick="window.goToScreen('screen-04')" class="nav-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white/15 text-white hover:bg-white/25">04 Bayar</button>
+        <button type="button" data-nav="screen-05" onclick="window.goToScreen('screen-05')" class="nav-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition bg-white/15 text-white hover:bg-white/25">05 E-Ticket</button>
+      </nav>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="flex-1 p-3.5 pb-16 space-y-3.5">
+
+      <!-- =========================================================
+           AUTH 01: LOGIN (WAJIB DAFTAR DULU — TANPA AKUN DEFAULT/TAMU)
+           ========================================================= -->
+      <section id="auth-login" class="space-y-4 pt-6">
+        <div class="text-center space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-[#154360] text-white flex items-center justify-center shadow-lg">
+            <i class="fa-solid fa-plane-departure text-2xl text-sky-200"></i>
+          </div>
+          <h1 class="text-2xl font-extrabold text-[#154360] tracking-tight">Skyora</h1>
+          <p class="text-xs text-slate-600 font-medium">Pesan tiket pesawat transparan, aman, &amp; inklusif</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <h2 class="text-sm font-extrabold text-[#154360]">Masuk ke Akun Anda</h2>
+          <p class="text-[11px] text-slate-500">Belum pernah mendaftar? Silakan <strong>Daftar Akun</strong> terlebih dahulu sebelum masuk.</p>
+
+          <!-- Kotak Error / Sukses Auth -->
+          <div id="authLoginAlert" class="hidden p-2.5 rounded-xl text-[11px] font-bold border"></div>
+
+          <div>
+            <label for="loginIdentifier" class="block text-[11px] font-bold text-[#154360] mb-1">Email</label>
+            <input id="loginIdentifier" type="email" placeholder="contoh: budi@email.com"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-[#212F3D] focus:outline-none focus:ring-2 focus:ring-[#2980B9]" />
+          </div>
+          <div>
+            <label for="loginPassword" class="block text-[11px] font-bold text-[#154360] mb-1">Kata Sandi</label>
+            <div class="relative">
+              <input id="loginPassword" type="password" placeholder="Masukkan kata sandi"
+                class="w-full px-3 pr-10 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-[#212F3D] focus:outline-none focus:ring-2 focus:ring-[#2980B9]" />
+              <button type="button" onclick="window.togglePassword('loginPassword', this)" aria-label="Tampilkan atau sembunyikan kata sandi"
+                class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-[#154360]">
+                <i class="fa-solid fa-eye text-xs"></i>
+              </button>
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="window.goToScreen('auth-forgot')" class="text-[11px] font-bold text-[#2980B9] hover:underline">
+              Lupa Kata Sandi?
+            </button>
+          </div>
+          <button type="button" onclick="window.handleLogin()" class="w-full py-3 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-sm font-extrabold shadow-md transition">
+            Masuk
+          </button>
+          <div class="text-center text-[11px] text-slate-600 pt-1">
+            Belum punya akun?
+            <button type="button" onclick="window.goToScreen('auth-register')" class="font-extrabold text-[#154360] hover:underline">Daftar Akun Baru</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           AUTH 02: DAFTAR AKUN
+           ========================================================= -->
+      <section id="auth-register" class="hidden space-y-4 pt-3">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.goToScreen('auth-login')" class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#154360]">
+            <i class="fa-solid fa-arrow-left text-xs"></i>
+          </button>
+          <h2 class="text-base font-extrabold text-[#154360]">Daftar Akun Baru</h2>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div id="authRegAlert" class="hidden p-2.5 rounded-xl text-[11px] font-bold border"></div>
+          <div>
+            <label for="regName" class="block text-[11px] font-bold text-[#154360] mb-1">Nama Lengkap</label>
+            <input id="regName" type="text" placeholder="Contoh: Siti Rahmawati" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+          </div>
+          <div>
+            <label for="regEmail" class="block text-[11px] font-bold text-[#154360] mb-1">Email</label>
+            <input id="regEmail" type="email" placeholder="siti@email.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+          </div>
+          <div>
+            <label for="regPhone" class="block text-[11px] font-bold text-[#154360] mb-1">No. HP (WhatsApp)</label>
+            <input id="regPhone" type="tel" placeholder="081234567890" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+          </div>
+          <div>
+            <label for="regPass" class="block text-[11px] font-bold text-[#154360] mb-1">Kata Sandi (min. 6 karakter)</label>
+            <input id="regPass" type="password" placeholder="Buat kata sandi" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+          </div>
+          <div>
+            <label for="regPassConfirm" class="block text-[11px] font-bold text-[#154360] mb-1">Konfirmasi Kata Sandi</label>
+            <input id="regPassConfirm" type="password" placeholder="Ulangi kata sandi" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+          </div>
+          <button type="button" onclick="window.handleRegister()" class="w-full py-3 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-sm font-extrabold shadow-md transition">
+            Daftar Akun
+          </button>
+          <p class="text-center text-[11px] text-slate-600">
+            Sudah punya akun? <button type="button" onclick="window.goToScreen('auth-login')" class="font-extrabold text-[#154360] hover:underline">Masuk</button>
+          </p>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           AUTH 03: LUPA SANDI (CEK EMAIL TERDAFTAR)
+           ========================================================= -->
+      <section id="auth-forgot" class="hidden space-y-4 pt-3">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.goToScreen('auth-login')" class="w-8 h-8 rounded-full bg-white border border-slate-200 flex items-center justify-center text-[#154360]">
+            <i class="fa-solid fa-arrow-left text-xs"></i>
+          </button>
+          <h2 class="text-base font-extrabold text-[#154360]">Lupa Kata Sandi</h2>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div id="authForgotAlert" class="hidden p-2.5 rounded-xl text-[11px] font-bold border"></div>
+
+          <!-- Step 1 -->
+          <div id="forgotStep1" class="space-y-3">
+            <p class="text-xs text-slate-600">Masukkan email yang sudah terdaftar untuk menerima kode OTP 4 digit (simulasi).</p>
+            <div>
+              <label for="forgotId" class="block text-[11px] font-bold text-[#154360] mb-1">Email Terdaftar</label>
+              <input id="forgotId" type="email" placeholder="contoh: siti@email.com" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+            </div>
+            <button type="button" onclick="window.forgotNext(2)" class="w-full py-2.5 rounded-xl bg-[#154360] text-white text-xs font-extrabold">Cek Email &amp; Kirim OTP</button>
+          </div>
+          <!-- Step 2 -->
+          <div id="forgotStep2" class="hidden space-y-3">
+            <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-[#154360]">
+              Kode OTP simulasi dikirim: <strong class="tracking-widest">4829</strong>
+            </div>
+            <div>
+              <label for="forgotOtp" class="block text-[11px] font-bold text-[#154360] mb-1">Masukkan 4 Digit OTP</label>
+              <input id="forgotOtp" type="text" maxlength="4" placeholder="4829" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-extrabold tracking-[0.4em] text-center" />
+            </div>
+            <button type="button" onclick="window.forgotNext(3)" class="w-full py-2.5 rounded-xl bg-[#154360] text-white text-xs font-extrabold">Verifikasi OTP</button>
+          </div>
+          <!-- Step 3 -->
+          <div id="forgotStep3" class="hidden space-y-3">
+            <div>
+              <label for="forgotNewPass" class="block text-[11px] font-bold text-[#154360] mb-1">Kata Sandi Baru</label>
+              <input id="forgotNewPass" type="password" placeholder="Min. 6 karakter" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold" />
+            </div>
+            <button type="button" onclick="window.completeForgotPassword()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">Simpan Kata Sandi Baru</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LAYAR 01: BERANDA & CARI TIKET
+           ========================================================= -->
+      <section id="screen-01" class="hidden space-y-3.5">
+        <div class="bg-gradient-to-br from-[#154360] to-[#2980B9] rounded-2xl p-4 text-white shadow-sm flex items-start justify-between gap-2">
+          <div>
+            <p id="greetingUser" class="text-[11px] font-semibold text-sky-100">Halo!</p>
+            <h2 class="text-base font-extrabold mt-0.5 leading-snug">Mau terbang ke mana hari ini?</h2>
+            <div class="flex flex-wrap gap-1.5 mt-2.5">
+              <span class="text-[10px] font-bold bg-white/15 px-2 py-0.5 rounded-full"><i class="fa-solid fa-shield-halved mr-1"></i>Harga All-In</span>
+              <span class="text-[10px] font-bold bg-white/15 px-2 py-0.5 rounded-full"><i class="fa-solid fa-lock mr-1"></i>Price Lock</span>
+              <span class="text-[10px] font-bold bg-white/15 px-2 py-0.5 rounded-full"><i class="fa-solid fa-users mr-1"></i>Split-Pay</span>
+            </div>
+          </div>
+          <button type="button" onclick="window.logoutUser()" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-red-500/80 border border-white/25 text-[10px] font-bold transition">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i>Logout
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="tripOneWayBtn" onclick="window.setTripType('oneway')" class="py-2 rounded-lg text-xs font-extrabold transition bg-white text-[#154360] shadow-sm">Sekali Jalan</button>
+            <button type="button" id="tripRoundBtn" onclick="window.setTripType('roundtrip')" class="py-2 rounded-lg text-xs font-bold transition text-slate-600">Pulang-Pergi (PP)</button>
+          </div>
+
+          <div class="space-y-2.5 relative">
+            <div class="relative">
+              <label for="originInput" class="block text-[11px] font-bold text-[#154360] mb-1">Kota / Bandara Asal</label>
+              <div class="relative">
+                <i class="fa-solid fa-plane-departure text-[#2980B9] text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="originInput" type="text" autocomplete="off"
+                  onfocus="window.openAirportDropdown('origin')"
+                  oninput="window.filterAirportDropdown('origin', this.value)"
+                  class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-[#212F3D]"
+                  value="Medan (KNO)" />
+              </div>
+              <div id="originDropdown" class="hidden absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl divide-y divide-slate-100"></div>
+            </div>
+
+            <button type="button" onclick="window.swapRoutes()" aria-label="Tukar Kota Asal dan Tujuan"
+              class="absolute right-2.5 top-[58px] z-10 w-8 h-8 rounded-full bg-sky-50 border border-[#2980B9] text-[#154360] hover:bg-[#154360] hover:text-white flex items-center justify-center shadow-sm transition">
+              <i class="fa-solid fa-right-left rotate-90 text-xs"></i>
+            </button>
+
+            <div class="relative">
+              <label for="destInput" class="block text-[11px] font-bold text-[#154360] mb-1">Kota / Bandara Tujuan</label>
+              <div class="relative">
+                <i class="fa-solid fa-plane-arrival text-[#2980B9] text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="destInput" type="text" autocomplete="off"
+                  onfocus="window.openAirportDropdown('dest')"
+                  oninput="window.filterAirportDropdown('dest', this.value)"
+                  class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-xs font-bold text-[#212F3D]"
+                  value="Denpasar / Bali (DPS)" />
+              </div>
+              <div id="destDropdown" class="hidden absolute z-20 left-0 right-0 mt-1 max-h-52 overflow-y-auto bg-white border border-slate-300 rounded-xl shadow-xl divide-y divide-slate-100"></div>
+            </div>
+          </div>
+
+          <div id="routeTypeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-[10px] font-bold">
+            <i class="fa-solid fa-id-card"></i><span>Rute Domestik (Wajib NIK 16 digit)</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="departDate" class="block text-[11px] font-bold text-[#154360] mb-1">Tanggal Pergi</label>
+              <input id="departDate" type="date" value="2027-01-15" onchange="window.updateSearchState()" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+            </div>
+            <div id="returnDateWrap" class="opacity-45 pointer-events-none">
+              <label for="returnDate" class="block text-[11px] font-bold text-[#154360] mb-1">Tanggal Pulang</label>
+              <input id="returnDate" type="date" value="2027-01-20" onchange="window.updateSearchState()" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+            </div>
+          </div>
+
+          <button type="button" onclick="window.openPriceCalendarModal()"
+            class="w-full py-2 px-3 rounded-xl bg-sky-50 border border-sky-200 text-[#154360] text-[11px] font-extrabold flex items-center justify-between hover:bg-sky-100 transition">
+            <span><i class="fa-solid fa-chart-column text-[#2980B9] mr-1.5"></i>Lihat Kalender Harga Termurah</span>
+            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+          </button>
+
+          <div>
+            <label class="block text-[11px] font-bold text-[#154360] mb-1">Penumpang &amp; Kelas Kabin</label>
+            <button type="button" onclick="window.openPaxModal()"
+              class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-left flex items-center justify-between hover:border-[#2980B9] transition">
+              <div class="flex items-center gap-2 text-xs font-bold text-[#212F3D]">
+                <i class="fa-solid fa-user-group text-[#2980B9]"></i>
+                <span id="paxClassSummary">1 Dewasa • Ekonomi</span>
+              </div>
+              <span class="text-[10px] font-extrabold text-[#2980B9]">Ubah</span>
+            </button>
+          </div>
+
+          <button type="button" onclick="window.startFlightSearch()"
+            class="w-full py-3 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
+            <i class="fa-solid fa-magnifying-glass"></i><span>Cari Penerbangan</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-[#154360]">Kelebihan Kelas Kabin</h3>
+            <button type="button" onclick="window.openPaxModal()" class="text-[10px] font-bold text-[#2980B9]">Ganti Kelas</button>
+          </div>
+          <div id="homeCabinBenefitCard" class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-[11px] space-y-1"></div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LAYAR 02: HASIL PENCARIAN (ALUR PP 2 KALI: PERGI -> PULANG)
+           ========================================================= -->
+      <section id="screen-02" class="hidden space-y-3">
+        <!-- Indikator Langkah PP -->
+        <div id="roundTripBanner" class="hidden bg-white rounded-2xl p-3 border border-[#2980B9] shadow-sm space-y-2">
+          <div class="grid grid-cols-2 gap-2 text-[10px]">
+            <div id="rtStep1Badge" class="p-2 rounded-xl border text-center font-extrabold"></div>
+            <div id="rtStep2Badge" class="p-2 rounded-xl border text-center font-extrabold"></div>
+          </div>
+          <div id="rtSelectedOutboundBar" class="hidden flex items-center justify-between gap-2 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 text-[10px]">
+            <span id="rtSelectedOutboundText" class="font-bold text-[#154360]"></span>
+            <button type="button" onclick="window.changeOutboundChoice()" class="shrink-0 font-extrabold text-[#2980B9] hover:underline">Ganti Pergi</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between">
+          <div>
+            <p id="searchRouteTitle" class="text-xs font-extrabold text-[#154360]">KNO → DPS</p>
+            <p id="searchRouteSub" class="text-[10px] font-medium text-slate-600">15 Jan 2027 • 1 Dewasa • Ekonomi</p>
+          </div>
+          <button type="button" onclick="window.goToScreen('screen-01')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-[#154360] text-[10px] font-extrabold">Ubah Cari</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-filter="all" onclick="window.setFlightFilter('all')" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border bg-[#154360] text-white border-[#154360]">Semua</button>
+          <button type="button" data-filter="cheapest" onclick="window.setFlightFilter('cheapest')" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border bg-white text-slate-700 border-slate-300">Termurah</button>
+          <button type="button" data-filter="direct" onclick="window.setFlightFilter('direct')" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border bg-white text-slate-700 border-slate-300">Langsung</button>
+          <button type="button" data-filter="transit" onclick="window.setFlightFilter('transit')" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border bg-white text-slate-700 border-slate-300">1 Transit</button>
+          <button type="button" data-filter="baggage" onclick="window.setFlightFilter('baggage')" class="filter-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border bg-white text-slate-700 border-slate-300">Bagasi ≥20kg</button>
+        </div>
+
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-950 flex items-start gap-2">
+          <i class="fa-solid fa-circle-check text-emerald-700 mt-0.5"></i>
+          <span><strong>Harga Bersih (All-In)</strong> sudah termasuk pajak, biaya admin, &amp; bagasi kabin 7 kg.</span>
+        </div>
+
+        <div id="flightResultsList" class="space-y-2.5"></div>
+      </section>
+
+      <!-- =========================================================
+           LAYAR 03: DATA PENUMPANG (NIK DOMESTIK / PASPOR INTERNASIONAL)
+           ========================================================= -->
+      <section id="screen-03" class="hidden space-y-3.5">
+        <div class="p-3 rounded-2xl bg-sky-50 border border-[#2980B9] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-[11px] text-[#154360] font-bold">
+            <i class="fa-solid fa-lock text-[#2980B9] text-sm"></i>
+            <div>
+              <p class="font-extrabold">Harga Terkunci (Price Lock)</p>
+              <p class="text-[10px] font-medium text-slate-600">Harga tidak berubah selama checkout</p>
+            </div>
+          </div>
+          <span id="priceLockTimer" class="px-2.5 py-1 rounded-lg bg-[#154360] text-white text-xs font-extrabold tabular-nums">14:59</span>
+        </div>
+
+        <div id="docNoticeBanner" class="p-3 rounded-2xl text-[11px] flex items-start gap-2 border"></div>
+
+        <div id="passengerFormsContainer" class="space-y-3"></div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-[#154360]">Ringkasan Pesanan</h3>
+            <button type="button" onclick="window.goToScreen('screen-02')" class="text-[11px] font-extrabold text-[#2980B9] hover:underline">Ubah Jadwal</button>
+          </div>
+          <div id="screen3Summary" class="text-[11px] text-slate-700 space-y-2"></div>
+        </div>
+
+        <button type="button" onclick="window.validatePassengersAndNext()"
+          class="w-full py-3 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-sm font-extrabold shadow-md transition">
+          Lanjut ke Pilih Kursi (Seat Map)
+        </button>
+      </section>
+
+      <!-- =========================================================
+           LAYAR 03b: SEAT MAP INTERAKTIF (BERBAYAR VS ACAK GRATIS)
+           ========================================================= -->
+      <section id="screen-03b" class="hidden space-y-3.5">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-[#154360]">Pilih Tempat Duduk</h2>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-[#154360]">Baris 1–10</span>
+          </div>
+          <p class="text-[11px] text-slate-600">
+            <strong>Kursi dipilih sendiri berbayar:</strong> Tengah (+Rp35.000), Jendela/Lorong (+Rp50.000), Extra Legroom (+Rp95.000).
+          </p>
+
+          <!-- Tombol Kursi Acak Gratis -->
+          <button type="button" onclick="window.assignRandomSeats()"
+            class="w-full py-2.5 px-3 rounded-xl bg-emerald-50 border border-emerald-400 text-emerald-950 text-xs font-extrabold hover:bg-emerald-100 transition flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-shuffle text-emerald-700"></i>
+            <span>Gunakan Kursi Acak (Gratis — Rp0)</span>
+          </button>
+
+          <div id="seatPaxTabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl px-3 py-2.5 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-slate-700">
+          <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded border border-slate-300 bg-white inline-block"></span>Tersedia</span>
+          <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded border border-amber-400 bg-amber-50 inline-flex items-center justify-center text-[9px] text-amber-900">★</span>Extra (+95rb)</span>
+          <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded bg-[#154360] text-white inline-flex items-center justify-center text-[8px]"><i class="fa-solid fa-check"></i></span>Terpilih</span>
+          <span class="inline-flex items-center gap-1"><span class="w-4 h-4 rounded bg-slate-200 text-slate-500 inline-flex items-center justify-center text-[8px]"><i class="fa-solid fa-xmark"></i></span>Terisi</span>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <div class="text-center text-[10px] font-extrabold tracking-widest uppercase text-slate-500 pb-1.5 border-b border-dashed border-slate-200">
+            <i class="fa-solid fa-plane-up mr-1"></i> Bagian Depan Kabin (Kokpit)
+          </div>
+          <div class="grid grid-cols-[repeat(3,minmax(0,1fr))_2.25rem_repeat(3,minmax(0,1fr))] gap-1.5 items-end text-center">
+            <div><p class="text-[11px] font-extrabold text-[#154360]">A</p><p class="text-[9px] text-slate-500">Jendela</p></div>
+            <div><p class="text-[11px] font-extrabold text-[#154360]">B</p><p class="text-[9px] text-slate-500">Tengah</p></div>
+            <div><p class="text-[11px] font-extrabold text-[#154360]">C</p><p class="text-[9px] text-slate-500">Lorong</p></div>
+            <div class="text-[8px] font-bold text-slate-400 uppercase pb-0.5">Lorong</div>
+            <div><p class="text-[11px] font-extrabold text-[#154360]">D</p><p class="text-[9px] text-slate-500">Lorong</p></div>
+            <div><p class="text-[11px] font-extrabold text-[#154360]">E</p><p class="text-[9px] text-slate-500">Tengah</p></div>
+            <div><p class="text-[11px] font-extrabold text-[#154360]">F</p><p class="text-[9px] text-slate-500">Jendela</p></div>
+          </div>
+          <div id="seatMapGrid" class="space-y-1.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] text-slate-600">Biaya Kursi</p>
+            <p id="seatFeeText" class="text-sm font-extrabold text-[#154360]">Rp 0</p>
+          </div>
+          <button type="button" onclick="window.goToScreen('screen-03c')" class="px-4 py-2.5 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-xs font-extrabold transition">Lanjut Add-ons</button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LAYAR 03c: INFORMASI BAGASI & MAKANAN (ADD-ONS)
+           ========================================================= -->
+      <section id="screen-03c" class="hidden space-y-3.5">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold text-[#154360]"><i class="fa-solid fa-circle-info text-[#2980B9] mr-1.5"></i>Informasi Bagasi</h2>
+            <span id="addonAirlineBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-[#154360]">Maskapai</span>
+          </div>
+          <div class="space-y-2">
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0 text-xs"><i class="fa-solid fa-briefcase"></i></span>
+              <div class="text-[11px] text-emerald-950 space-y-0.5">
+                <p class="font-extrabold">Bagasi Kabin — 7 kg Gratis</p>
+                <p>1 koper kabin (maks. <strong>56 × 36 × 23 cm</strong>) + 1 tas pribadi kecil (laptop/selempang).</p>
+              </div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 flex items-start gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-[#154360] text-white flex items-center justify-center shrink-0 text-xs"><i class="fa-solid fa-suitcase-rolling"></i></span>
+              <div id="checkedBagInfoText" class="text-[11px] text-slate-800 space-y-0.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+          <h3 class="text-xs font-extrabold text-[#154360]">Pilih Penumpang (Bagasi &amp; Makanan)</h3>
+          <div id="addonPaxTabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <h3 class="text-xs font-extrabold text-[#154360]"><i class="fa-solid fa-weight-hanging text-[#2980B9] mr-1.5"></i>Tambah Bagasi Tercatat</h3>
+          <div id="baggageOptionsList" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">
+          <h3 class="text-xs font-extrabold text-[#154360]"><i class="fa-solid fa-utensils text-[#2980B9] mr-1.5"></i>Pesan Makanan &amp; Minuman</h3>
+          <div id="mealOptionsList" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] text-slate-600">Total Add-ons</p>
+            <p id="addonTotalFeeText" class="text-sm font-extrabold text-[#154360]">Rp 0</p>
+          </div>
+          <button type="button" onclick="window.goToScreen('screen-04')" class="px-4 py-2.5 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-xs font-extrabold transition">Lanjut Pembayaran</button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LAYAR 04: PEMBAYARAN PENUH & SPLIT-PAY
+           ========================================================= -->
+      <section id="screen-04" class="hidden space-y-3.5">
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+          <h2 class="text-xs font-extrabold text-[#154360]">Rincian Tagihan (All-In)</h2>
+          <div id="paymentBreakdown" class="text-[11px] text-slate-700 space-y-1"></div>
+          <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+            <span class="text-xs font-extrabold text-[#212F3D]">Total Pembayaran</span>
+            <span id="paymentGrandTotal" class="text-base font-extrabold text-[#154360]">Rp 0</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 bg-slate-200 p-1 rounded-xl">
+          <button type="button" id="payTabFull" onclick="window.setPayMode('full')" class="py-2 rounded-lg text-xs font-extrabold transition bg-white text-[#154360] shadow-sm">Bayar Penuh</button>
+          <button type="button" id="payTabSplit" onclick="window.setPayMode('split')" class="py-2 rounded-lg text-xs font-bold transition text-slate-700">Patungan (Split-Pay)</button>
+        </div>
+
+        <div id="panelPayFull" class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2">
+          <p class="text-[11px] font-bold text-slate-600 mb-1">Pilih Metode Pembayaran</p>
+          <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 cursor-pointer"><span class="text-xs font-bold"><i class="fa-solid fa-qrcode text-[#2980B9] mr-2"></i>QRIS (Bebas Biaya)</span><input type="radio" name="payMethod" value="QRIS" checked class="accent-[#154360]" /></label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 cursor-pointer"><span class="text-xs font-bold"><i class="fa-solid fa-building-columns text-[#2980B9] mr-2"></i>Virtual Account Bank</span><input type="radio" name="payMethod" value="Virtual Account" class="accent-[#154360]" /></label>
+          <label class="flex items-center justify-between p-2.5 rounded-xl border border-slate-200 cursor-pointer"><span class="text-xs font-bold"><i class="fa-solid fa-clock text-[#2980B9] mr-2"></i>Paylater (Cicilan)</span><input type="radio" name="payMethod" value="Paylater" class="accent-[#154360]" /></label>
+          <button type="button" onclick="window.completeFullPayment()" class="w-full mt-2 py-3 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-sm font-extrabold transition">Bayar Sekarang</button>
+        </div>
+
+        <div id="panelPaySplit" class="hidden bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
+          <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[11px] text-[#154360]">
+            Total tagihan dibagi rata ke tiap anggota. Kirim tautan bayar ke masing-masing anggota, dan tiket terbit otomatis saat semua lunas.
+          </div>
+          <div id="splitPayList" class="space-y-2.5"></div>
+          <button type="button" onclick="window.goToScreen('screen-05')" class="w-full py-3 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-sm font-extrabold transition">
+            Lihat Status Pesanan &amp; E-Ticket
+          </button>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           LAYAR 05: E-TICKET SCAN QR, RESCHEDULE & REFUND TRACKER
+           ========================================================= -->
+      <section id="screen-05" class="hidden space-y-3.5">
+        <!-- Dynamic Progress Bar -->
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-200">
+          <div class="flex items-center justify-between text-[10px]">
+            <div id="progStep1" class="flex-1 text-center"></div>
+            <div id="progLine1" class="w-6 h-0.5 bg-slate-200 -mt-4"></div>
+            <div id="progStep2" class="flex-1 text-center"></div>
+            <div id="progLine2" class="w-6 h-0.5 bg-slate-200 -mt-4"></div>
+            <div id="progStep3" class="flex-1 text-center"></div>
+          </div>
+        </div>
+
+        <div id="ticketStatusBanner" class="p-3 rounded-xl text-xs font-medium border"></div>
+
+        <!-- Ringkasan Penerbangan & Daftar Penumpang -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between border-b border-dashed border-slate-200 pb-2.5">
+            <div>
+              <p class="text-[10px] font-bold text-slate-500 uppercase">Kode Booking (PNR)</p>
+              <p id="eticketPnr" class="text-lg font-extrabold text-[#154360] tracking-wider">SKY842</p>
+            </div>
+            <span id="eticketBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold">Status</span>
+          </div>
+          <div id="eticketFlightInfo" class="text-[11px] text-slate-700 space-y-2"></div>
+          <div>
+            <p class="text-[10px] font-extrabold text-[#154360] uppercase tracking-wide mb-1.5">
+              <i class="fa-solid fa-qrcode mr-1 text-[#2980B9]"></i>Ketuk Nama Penumpang untuk E-Ticket &amp; QR Scan
+            </p>
+            <div id="eticketPassengerList" class="space-y-1.5"></div>
+          </div>
+          <div id="eticketTotalRow" class="pt-2 border-t border-slate-200 flex justify-between text-xs font-extrabold text-[#154360]"></div>
+        </div>
+
+        <!-- Tombol Reschedule & Refund -->
+        <div class="space-y-1.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="rescheduleActionBtn" onclick="window.openRescheduleModal()" class="py-2.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs font-extrabold hover:bg-amber-100 transition">
+              <i class="fa-solid fa-calendar-days mr-1"></i>Ubah Jadwal
+            </button>
+            <button type="button" id="refundActionBtn" onclick="window.openRefundModal()" class="py-2.5 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs font-extrabold hover:bg-red-100 transition">
+              <i class="fa-solid fa-rotate-left mr-1"></i>Ajukan Refund
+            </button>
+          </div>
+          <p id="rescheduleDisabledNote" class="hidden text-[10px] font-bold text-red-800 bg-red-50 border border-red-200 rounded-lg px-2.5 py-1.5 text-center">
+            <i class="fa-solid fa-ban mr-1"></i>Reschedule tidak tersedia karena tiket sedang/telah di-refund.
+          </p>
+        </div>
+
+        <!-- Pelacak Status Refund 4 Tahap -->
+        <div id="refundTrackerCard" class="hidden bg-white rounded-2xl p-3.5 border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-extrabold text-[#154360]"><i class="fa-solid fa-clock-rotate-left text-[#2980B9] mr-1"></i>Pelacak Status Refund</h3>
+              <p id="refundRefText" class="text-[10px] font-bold text-slate-500">Ref: RN-SKY-0000</p>
+            </div>
+            <span id="refundTrackerBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">Tahap 1/4</span>
+          </div>
+          <div id="refundTimelineList" class="space-y-2.5"></div>
+          <div id="refundSummaryFooter" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700 space-y-0.5"></div>
+          <button type="button" id="advanceRefundBtn" onclick="window.advanceRefundStage()" class="w-full py-2.5 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-xs font-extrabold transition">
+            <i class="fa-solid fa-rotate mr-1"></i>Cek / Lanjutkan Status Refund
+          </button>
+        </div>
+
+        <button type="button" onclick="window.goToScreen('screen-01')" class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-800 text-xs font-extrabold hover:bg-slate-300 transition">
+          Kembali ke Beranda
+        </button>
+      </section>
+    </main>
+
+    <!-- MODAL: KALENDER HARGA TERMURAH -->
+    <div id="priceCalendarModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-[360px] rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#154360]">Kalender Harga Termurah</h3>
+          <button type="button" onclick="window.closeModal('priceCalendarModal')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="calendarBars" class="grid grid-cols-5 gap-2 items-end h-32 pt-2"></div>
+        <button type="button" onclick="window.closeModal('priceCalendarModal')" class="w-full py-2 rounded-xl bg-[#154360] text-white text-xs font-bold">Tutup</button>
+      </div>
+    </div>
+
+    <!-- MODAL: BOTTOM SHEET PENUMPANG & KELAS KABIN -->
+    <div id="paxModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-[390px] rounded-t-3xl sm:rounded-2xl p-4 space-y-3.5 max-h-[88vh] overflow-y-auto shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#154360]">Penumpang &amp; Kelas Kabin</h3>
+          <button type="button" onclick="window.closeModal('paxModal')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div><p class="text-xs font-extrabold">Dewasa</p><p class="text-[10px] text-slate-500">≥ 12 tahun</p></div>
+            <div class="flex items-center gap-2.5">
+              <button type="button" onclick="window.adjustPax('adult', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-extrabold text-[#154360]">-</button>
+              <span id="cntAdult" class="w-5 text-center text-xs font-extrabold">1</span>
+              <button type="button" onclick="window.adjustPax('adult', 1)" class="w-7 h-7 rounded-lg bg-[#154360] text-white font-extrabold">+</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div><p class="text-xs font-extrabold">Anak</p><p class="text-[10px] text-slate-500">2–11 tahun</p></div>
+            <div class="flex items-center gap-2.5">
+              <button type="button" onclick="window.adjustPax('child', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-extrabold text-[#154360]">-</button>
+              <span id="cntChild" class="w-5 text-center text-xs font-extrabold">0</span>
+              <button type="button" onclick="window.adjustPax('child', 1)" class="w-7 h-7 rounded-lg bg-[#154360] text-white font-extrabold">+</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div><p class="text-xs font-extrabold">Bayi</p><p class="text-[10px] text-slate-500">&lt;2 tahun (maks. 1/dewasa)</p></div>
+            <div class="flex items-center gap-2.5">
+              <button type="button" onclick="window.adjustPax('infant', -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-extrabold text-[#154360]">-</button>
+              <span id="cntInfant" class="w-5 text-center text-xs font-extrabold">0</span>
+              <button type="button" onclick="window.adjustPax('infant', 1)" class="w-7 h-7 rounded-lg bg-[#154360] text-white font-extrabold">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <p class="text-xs font-extrabold text-[#154360]">Pilih Kelas Kabin</p>
+          <div id="cabinClassList" class="space-y-2"></div>
+        </div>
+        <button type="button" onclick="window.applyPaxAndClass()" class="w-full py-3 rounded-xl bg-[#154360] text-white text-xs font-extrabold">Simpan Pilihan</button>
+      </div>
+    </div>
+
+    <!-- MODAL: KIRIM TAUTAN SPLIT-PAY -->
+    <div id="shareSplitModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-[350px] rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#154360]">Kirim Tautan Pembayaran</h3>
+          <button type="button" onclick="window.closeModal('shareSplitModal')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <p id="shareSplitTarget" class="text-xs text-slate-700 font-medium"></p>
+        <input id="shareSplitLinkInput" type="text" readonly class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-[11px] font-mono text-slate-700" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="window.copyShareLink()" class="py-2.5 rounded-xl bg-sky-50 border border-[#2980B9] text-[#154360] text-xs font-extrabold"><i class="fa-solid fa-copy mr-1"></i>Salin</button>
+          <button type="button" onclick="window.simulateWhatsAppShare()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: E-TICKET & QR CODE BOARDING PASS SIAP SCAN -->
+    <div id="boardingPassModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-[350px] rounded-3xl overflow-hidden shadow-2xl">
+        <div class="bg-[#154360] text-white px-4 py-3 flex items-center justify-between">
+          <div>
+            <p class="text-[10px] text-sky-200 font-bold uppercase tracking-wider">Boarding Pass / E-Ticket</p>
+            <p id="bpPassengerName" class="text-sm font-extrabold">Nama Penumpang</p>
+          </div>
+          <button type="button" onclick="window.closeModal('boardingPassModal')" class="w-7 h-7 rounded-full bg-white/20 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="bpContent" class="p-4 space-y-3 text-xs"></div>
+        <div class="px-4 pb-4">
+          <button type="button" onclick="window.closeModal('boardingPassModal')" class="w-full py-2.5 rounded-xl bg-[#154360] text-white text-xs font-extrabold">Tutup Boarding Pass</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: RESCHEDULE LENGKAP -->
+    <div id="rescheduleModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-[360px] rounded-2xl p-4 space-y-3 max-h-[88vh] overflow-y-auto shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#154360]">Reschedule (Ubah Jadwal)</h3>
+          <button type="button" onclick="window.closeModal('rescheduleModal')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="rescheduleOldCard" class="p-2.5 rounded-xl bg-slate-100 border border-slate-200 text-[11px] space-y-0.5"></div>
+        <div>
+          <label for="rescheduleDateInput" class="block text-[11px] font-bold text-[#154360] mb-1">Tanggal Keberangkatan Baru</label>
+          <input id="rescheduleDateInput" type="date" value="2027-01-18" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold" />
+        </div>
+        <div class="space-y-2">
+          <p class="text-[11px] font-bold text-[#154360]">Pilih Jadwal Baru:</p>
+          <div id="rescheduleOptionsList" class="space-y-2"></div>
+        </div>
+        <button type="button" onclick="window.proceedReschedule()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold">
+          Lanjutkan Reschedule
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL: PEMBAYARAN SELISIH RESCHEDULE BERBAYAR -->
+    <div id="reschedulePayModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-[350px] rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#154360]">Pembayaran Selisih Reschedule</h3>
+          <button type="button" onclick="window.closeModal('reschedulePayModal')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="reschedulePaySummary" class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-[11px] space-y-1"></div>
+        <div class="space-y-1.5 text-xs">
+          <label class="flex items-center justify-between p-2 rounded-xl border border-slate-200"><span class="font-bold"><i class="fa-solid fa-qrcode text-[#2980B9] mr-2"></i>QRIS</span><input type="radio" name="reschPay" checked class="accent-[#154360]" /></label>
+          <label class="flex items-center justify-between p-2 rounded-xl border border-slate-200"><span class="font-bold"><i class="fa-solid fa-building-columns text-[#2980B9] mr-2"></i>Virtual Account</span><input type="radio" name="reschPay" class="accent-[#154360]" /></label>
+          <label class="flex items-center justify-between p-2 rounded-xl border border-slate-200"><span class="font-bold"><i class="fa-solid fa-clock text-[#2980B9] mr-2"></i>Paylater</span><input type="radio" name="reschPay" class="accent-[#154360]" /></label>
+        </div>
+        <button type="button" onclick="window.confirmPaidReschedule()" class="w-full py-2.5 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-xs font-extrabold">
+          Bayar Selisih &amp; Terbitkan E-Ticket Baru
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL: AJUKAN REFUND -->
+    <div id="refundModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-[360px] rounded-2xl p-4 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-[#154360]">Ajukan Refund Tiket</h3>
+          <button type="button" onclick="window.closeModal('refundModal')" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="refundCalcPreview" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px] space-y-1"></div>
+        <div class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-[10px] font-bold text-red-900">
+          <i class="fa-solid fa-triangle-exclamation mr-1"></i>Setelah refund diajukan, Reschedule otomatis dikunci &amp; data transaksi direset untuk pemesanan baru.
+        </div>
+        <div>
+          <label for="refundReason" class="block text-[11px] font-bold text-[#154360] mb-1">Alasan Refund</label>
+          <select id="refundReason" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+            <option value="Perubahan rencana pribadi">Perubahan rencana pribadi</option>
+            <option value="Jadwal maskapai berubah">Jadwal maskapai berubah</option>
+            <option value="Keadaan darurat / kesehatan">Keadaan darurat / kesehatan</option>
+          </select>
+        </div>
+        <div>
+          <label for="refundMethod" class="block text-[11px] font-bold text-[#154360] mb-1">Tujuan Pengembalian Dana</label>
+          <select id="refundMethod" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">
+            <option value="Rekening Bank BCA">Rekening Bank BCA</option>
+            <option value="Rekening Bank Mandiri">Rekening Bank Mandiri</option>
+            <option value="GoPay / OVO / DANA">GoPay / OVO / DANA</option>
+          </select>
+        </div>
+        <button type="button" onclick="window.confirmRefund()" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold">
+          Kirim Pengajuan Refund
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- =========================================================
+       JAVASCRIPT UTAMA (BERSIH, STRICT AUTH, PP 2X, ZERO ERROR)
+       ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Penyimpanan akun di memori sesi (kosong saat reload)
+      const registeredUsers = [];
+
+      const AIRPORTS = [
+        { code: 'CGK', city: 'Jakarta', name: 'Soekarno-Hatta', region: 'Domestik' },
+        { code: 'KNO', city: 'Medan', name: 'Kualanamu', region: 'Domestik' },
+        { code: 'SUB', city: 'Surabaya', name: 'Juanda', region: 'Domestik' },
+        { code: 'DPS', city: 'Denpasar / Bali', name: 'I Gusti Ngurah Rai', region: 'Domestik' },
+        { code: 'UPG', city: 'Makassar', name: 'Sultan Hasanuddin', region: 'Domestik' },
+        { code: 'YIA', city: 'Yogyakarta', name: 'Yogyakarta Intl', region: 'Domestik' },
+        { code: 'BPN', city: 'Balikpapan', name: 'SAMS Sepinggan', region: 'Domestik' },
+        { code: 'PLM', city: 'Palembang', name: 'SMB II', region: 'Domestik' },
+        { code: 'PDG', city: 'Padang', name: 'Minangkabau', region: 'Domestik' },
+        { code: 'BTH', city: 'Batam', name: 'Hang Nadim', region: 'Domestik' },
+        { code: 'SIN', city: 'Singapura', name: 'Changi Intl', region: 'Internasional' },
+        { code: 'KUL', city: 'Kuala Lumpur', name: 'KLIA', region: 'Internasional' },
+        { code: 'BKK', city: 'Bangkok', name: 'Suvarnabhumi', region: 'Internasional' },
+        { code: 'NRT', city: 'Tokyo', name: 'Narita Intl', region: 'Internasional' },
+        { code: 'ICN', city: 'Seoul', name: 'Incheon Intl', region: 'Internasional' },
+        { code: 'SYD', city: 'Sydney', name: 'Kingsford Smith', region: 'Internasional' },
+        { code: 'JED', city: 'Jeddah', name: 'King Abdulaziz', region: 'Internasional' }
+      ];
+
+      const CABIN_CLASSES = {
+        'Ekonomi': { multiplier: 1, benefit: 'Harga hemat, bagasi kabin 7 kg, opsi pilih kursi berbayar atau acak gratis.' },
+        'Ekonomi Premium': { multiplier: 1.35, benefit: 'Ruang kaki lebih lega, prioritas boarding, bagasi tercatat lebih besar.' },
+        'Bisnis': { multiplier: 2.1, benefit: 'Kursi lebar/rebah, akses lounge bandara, makanan hangat & bagasi 30 kg.' },
+        'First Class': { multiplier: 3.2, benefit: 'Suite pribadi, layanan VIP, refund & reschedule bebas biaya admin.' }
+      };
+
+      const REFUND_RATE_BY_CLASS = {
+        'Ekonomi': 0.75, 'Ekonomi Premium': 0.82, 'Bisnis': 0.90, 'First Class': 1.0
+      };
+
+      const FLIGHTS = [
+        { id: 'GA-188', airline: 'Garuda Indonesia', depart: '07:15', arrive: '10:35', duration: '3j 20m', transit: 0, transitVia: null, layover: null, basePrice: 1480000, promo: 60000, baggageKg: 20, status: 'Tersedia' },
+        { id: 'ID-6881', airline: 'Batik Air', depart: '09:30', arrive: '14:15', duration: '4j 45m', transit: 1, transitVia: 'CGK', layover: '1j 20m', basePrice: 1120000, promo: 45000, baggageKg: 20, status: 'Hampir Habis' },
+        { id: 'QG-912', airline: 'Citilink', depart: '13:10', arrive: '16:40', duration: '3j 30m', transit: 0, transitVia: null, layover: null, basePrice: 1290000, promo: 35000, baggageKg: 15, status: 'Tersedia' },
+        { id: 'JT-204', airline: 'Lion Air', depart: '16:20', arrive: '22:05', duration: '5j 45m', transit: 1, transitVia: 'SUB', layover: '1j 40m', basePrice: 890000, promo: 25000, baggageKg: 0, status: 'Hampir Habis' }
+      ];
+
+      const BAGGAGE_OPTIONS = [
+        { kg: 0, label: '+0 kg (Bawaan)', price: 0 },
+        { kg: 10, label: '+10 kg', price: 120000 },
+        { kg: 15, label: '+15 kg', price: 165000 },
+        { kg: 20, label: '+20 kg', price: 210000 },
+        { kg: 30, label: '+30 kg', price: 300000 }
+      ];
+
+      const MEAL_OPTIONS = [
+        { id: 'none', name: 'Tanpa Makanan', desc: 'Tidak memesan hidangan tambahan', price: 0 },
+        { id: 'nasgor', name: 'Nasi Goreng Ayam', desc: 'Termasuk air mineral 250 ml', price: 55000 },
+        { id: 'rendang', name: 'Nasi Rendang Padang', desc: 'Porsi hangat + teh manis botol', price: 68000 },
+        { id: 'sandwich', name: 'Club Sandwich & Kopi', desc: 'Pilihan ringan untuk penerbangan pagi', price: 45000 }
+      ];
+
+      const CALENDAR_PRICES = [
+        { date: '2027-01-13', label: '13 Jan', price: 940000 },
+        { date: '2027-01-14', label: '14 Jan', price: 1020000 },
+        { date: '2027-01-15', label: '15 Jan', price: 890000 },
+        { date: '2027-01-16', label: '16 Jan', price: 1180000 },
+        { date: '2027-01-17', label: '17 Jan', price: 980000 }
+      ];
+
+      const TAKEN_SEATS = { '1B': true, '1E': true, '2F': true, '3C': true, '4D': true, '5B': true, '6A': true, '7E': true, '8C': true, '9F': true };
+
+      const state = {
+        currentUser: null,
+        forgotTargetEmail: null,
+        screen: 'auth-login',
+        tripType: 'oneway',
+        origin: 'KNO',
+        dest: 'DPS',
+        departDate: '2027-01-15',
+        returnDate: '2027-01-20',
+        pax: { adult: 1, child: 0, infant: 0 },
+        cabinClass: 'Ekonomi',
+        flightFilter: 'all',
+        ppStep: 1, // 1 = pilih Pergi, 2 = pilih Pulang
+        selectedOutboundFlight: FLIGHTS[1],
+        selectedReturnFlight: null,
+        passengers: [],
+        activeSeatPaxIndex: 0,
+        activeAddonPaxIndex: 0,
+        randomSeatMode: false,
+        payMode: 'full',
+        splitPaid: {},
+        ticketIssued: false,
+        rescheduled: false,
+        pendingReschedule: null,
+        refundStatus: null,
+        refundStage: 0,
+        refundMeta: null,
+        lockSeconds: 14 * 60 + 59,
+        timerInterval: null
+      };
+
+      const SCREEN_LABELS = {
+        'screen-01': '01 / Cari', 'screen-02': '02 / Hasil', 'screen-03': '03 / Data',
+        'screen-03b': '03b / Kursi', 'screen-03c': '03c / Add-ons', 'screen-04': '04 / Bayar', 'screen-05': '05 / E-Ticket'
+      };
+
+      function formatIDR(num) { return 'Rp ' + Math.round(num).toLocaleString('id-ID'); }
+
+      function setInlineAlert(id, msg, type) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (!msg) { el.classList.add('hidden'); return; }
+        el.classList.remove('hidden');
+        if (type === 'success') {
+          el.className = 'p-2.5 rounded-xl text-[11px] font-bold border bg-emerald-50 border-emerald-300 text-emerald-950';
+          el.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-700 mr-1.5"></i>' + msg;
+        } else {
+          el.className = 'p-2.5 rounded-xl text-[11px] font-bold border bg-red-50 border-red-300 text-red-900';
+          el.innerHTML = '<i class="fa-solid fa-circle-exclamation text-red-600 mr-1.5"></i>' + msg;
+        }
+      }
+
+      function showToast(msg, type) {
+        const el = document.getElementById('toast');
+        const txt = document.getElementById('toastText');
+        const icon = document.getElementById('toastIcon');
+        if (!el || !txt) return;
+        txt.textContent = msg;
+        if (type === 'error') {
+          el.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[120] max-w-[360px] w-[92%] px-4 py-3 rounded-2xl bg-red-700 text-white text-xs font-bold shadow-xl flex items-center gap-2.5 border border-red-400/50';
+          icon.className = 'fa-solid fa-circle-exclamation text-red-200 shrink-0';
+        } else {
+          el.className = 'fixed top-4 left-1/2 -translate-x-1/2 z-[120] max-w-[360px] w-[92%] px-4 py-3 rounded-2xl bg-[#154360] text-white text-xs font-bold shadow-xl flex items-center gap-2.5 border border-sky-400/30';
+          icon.className = 'fa-solid fa-circle-info text-sky-300 shrink-0';
+        }
+        el.classList.remove('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 3500);
+      }
+
+      function isInternational() {
+        const o = AIRPORTS.find(function (a) { return a.code === state.origin; });
+        const d = AIRPORTS.find(function (a) { return a.code === state.dest; });
+        return (o && o.region === 'Internasional') || (d && d.region === 'Internasional');
+      }
+
+      function getSeatPrice(code) {
+        if (!code) return 0;
+        if (code.startsWith('1') || code.startsWith('5')) return 95000; // Extra Legroom
+        const col = code.slice(-1);
+        if (col === 'B' || col === 'E') return 35000; // Tengah
+        return 50000; // Jendela (A/F) atau Lorong (C/D)
+      }
+
+      function getLegUnitPrice(flight) {
+        const mult = (CABIN_CLASSES[state.cabinClass] && CABIN_CLASSES[state.cabinClass].multiplier) || 1;
+        const intlFactor = isInternational() ? 1.8 : 1;
+        return Math.round(flight.basePrice * mult * intlFactor - flight.promo);
+      }
+
+      function getTicketSubtotal() {
+        const outF = state.selectedOutboundFlight || FLIGHTS[0];
+        const outUnit = getLegUnitPrice(outF);
+        let total = outUnit * state.pax.adult + Math.round(outUnit * 0.85) * state.pax.child + Math.round(outUnit * 0.1) * state.pax.infant;
+        if (state.tripType === 'roundtrip' && state.selectedReturnFlight) {
+          const retUnit = getLegUnitPrice(state.selectedReturnFlight);
+          total += retUnit * state.pax.adult + Math.round(retUnit * 0.85) * state.pax.child + Math.round(retUnit * 0.1) * state.pax.infant;
+        }
+        return total;
+      }
+
+      function syncPassengers() {
+        const target = [];
+        for (let i = 0; i < state.pax.adult; i++) {
+          const old = state.passengers.find(function (p) { return p.key === 'A' + i; });
+          target.push(old || { key: 'A' + i, type: 'adult', label: 'Dewasa ' + (i + 1), name: i === 0 && state.currentUser ? state.currentUser.name : '', nik: '', passport: '', passportExp: '', seat: null, seatRandom: true, extraBagKg: 0, mealId: 'none' });
+        }
+        for (let i = 0; i < state.pax.child; i++) {
+          const old = state.passengers.find(function (p) { return p.key === 'C' + i; });
+          target.push(old || { key: 'C' + i, type: 'child', label: 'Anak ' + (i + 1), name: '', nik: '', passport: '', passportExp: '', seat: null, seatRandom: true, extraBagKg: 0, mealId: 'none' });
+        }
+        for (let i = 0; i < state.pax.infant; i++) {
+          const old = state.passengers.find(function (p) { return p.key === 'I' + i; });
+          target.push(old || { key: 'I' + i, type: 'infant', label: 'Bayi ' + (i + 1), name: '', nik: '', passport: '', passportExp: '', seat: null, seatRandom: false, extraBagKg: 0, mealId: 'none' });
+        }
+        state.passengers = target;
+      }
+
+      function getSeatedPassengers() { return state.passengers.filter(function (p) { return p.type !== 'infant'; }); }
+
+      function getTotalSeatFee() {
+        if (state.randomSeatMode) return 0;
+        let sum = 0;
+        getSeatedPassengers().forEach(function (p) {
+          if (!p.seatRandom && p.seat) sum += getSeatPrice(p.seat);
+        });
+        return sum;
+      }
+
+      function getTotalAddonFee() {
+        let sum = 0;
+        getSeatedPassengers().forEach(function (p) {
+          const bag = BAGGAGE_OPTIONS.find(function (b) { return b.kg === p.extraBagKg; });
+          const meal = MEAL_OPTIONS.find(function (m) { return m.id === p.mealId; });
+          if (bag) sum += bag.price;
+          if (meal) sum += meal.price;
+        });
+        return sum;
+      }
+
+      function getGrandTotal() { return getTicketSubtotal() + getTotalSeatFee() + getTotalAddonFee(); }
+
+      function buildTransitTrackHtml(f, fromCode, toCode) {
+        const orig = fromCode || state.origin;
+        const dst = toCode || state.dest;
+        if (f.transit > 0 && f.transitVia) {
+          return '<div class="flex items-center gap-1.5 text-[10px] font-bold text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">' +
+            '<span class="text-[#154360]">' + orig + '</span>' +
+            '<span class="flex-1 h-0.5 bg-amber-300"></span>' +
+            '<span class="inline-flex items-center gap-1 text-amber-900"><i class="fa-solid fa-circle-dot text-[8px]"></i>' + f.transitVia + ' (Transit ' + f.layover + ')</span>' +
+            '<span class="flex-1 h-0.5 bg-amber-300"></span>' +
+            '<span class="text-[#154360]">' + dst + '</span></div>';
+        }
+        return '<div class="flex items-center gap-1.5 text-[10px] font-bold text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1">' +
+          '<span>' + orig + '</span><span class="flex-1 h-0.5 bg-emerald-300"></span><span><i class="fa-solid fa-plane text-[9px] mr-1"></i>Langsung</span><span class="flex-1 h-0.5 bg-emerald-300"></span><span>' + dst + '</span></div>';
+      }
+
+      function buildQRCodeSVG(seedText) {
+        let cells = '';
+        let hash = 0;
+        for (let i = 0; i < seedText.length; i++) hash = ((hash << 5) - hash) + seedText.charCodeAt(i);
+        const size = 21;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const inFinder = (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+            let fill = false;
+            if (inFinder) {
+              const lr = r >= size - 7 ? r - (size - 7) : r;
+              const lc = c >= size - 7 ? c - (size - 7) : c;
+              fill = (lr === 0 || lr === 6 || lc === 0 || lc === 6 || (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4));
+            } else {
+              fill = (((r * 17 + c * 31 + Math.abs(hash)) % 7) < 3);
+            }
+            if (fill) cells += '<rect x="' + (c * 5) + '" y="' + (r * 5) + '" width="5" height="5" fill="#154360"/>';
+          }
+        }
+        return '<svg viewBox="0 0 105 105" class="w-32 h-32 mx-auto rounded-xl border border-slate-200 bg-white p-1.5" role="img" aria-label="QR Code Boarding Pass">' + cells + '</svg>';
+      }
+
+      function maskDoc(val) {
+        if (!val || val.length < 4) return '••••';
+        return val.slice(0, 4) + '••••' + val.slice(-3);
+      }
+
+      // =========================================================
+      // NAVIGASI & AUTENTIKASI KETAT
+      // =========================================================
+      window.goToScreen = function (id) {
+        // Cegah akses ke layar aplikasi jika belum login
+        if (!id.startsWith('auth-') && !state.currentUser) {
+          setInlineAlert('authLoginAlert', 'Silakan daftar akun dan login terlebih dahulu untuk mengakses Skyora.', 'error');
+          id = 'auth-login';
+        }
+        const allIds = ['auth-login', 'auth-register', 'auth-forgot', 'screen-01', 'screen-02', 'screen-03', 'screen-03b', 'screen-03c', 'screen-04', 'screen-05'];
+        allIds.forEach(function (sid) {
+          const el = document.getElementById(sid);
+          if (el) el.classList.toggle('hidden', sid !== id);
+        });
+        state.screen = id;
+        const isAuth = id.startsWith('auth-');
+        document.getElementById('appHeader').classList.toggle('hidden', isAuth);
+        if (!isAuth) {
+          document.getElementById('headerScreenLabel').textContent = SCREEN_LABELS[id] || id;
+          document.querySelectorAll('.nav-pill').forEach(function (btn) {
+            const active = btn.getAttribute('data-nav') === id;
+            btn.className = 'nav-pill shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold transition ' +
+              (active ? 'bg-white text-[#154360]' : 'bg-white/15 text-white hover:bg-white/25');
+          });
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (id === 'screen-01') {
+          document.getElementById('greetingUser').textContent = 'Halo, ' + (state.currentUser ? state.currentUser.name : '') + '!';
+          updateRouteBadge();
+          updatePaxSummaryUI();
+        }
+        if (id === 'screen-02') renderFlights();
+        if (id === 'screen-03') renderPassengerForms();
+        if (id === 'screen-03b') renderSeatMap();
+        if (id === 'screen-03c') renderAddons();
+        if (id === 'screen-04') renderPayment();
+        if (id === 'screen-05') renderTicketStatus();
+      };
+
+      window.closeModal = function (id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      };
+
+      window.togglePassword = function (inputId, btn) {
+        const inp = document.getElementById(inputId);
+        if (!inp) return;
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.innerHTML = '<i class="fa-solid ' + (show ? 'fa-eye-slash' : 'fa-eye') + ' text-xs"></i>';
+      };
+
+      window.handleRegister = function () {
+        const name = document.getElementById('regName').value.trim();
+        const email = document.getElementById('regEmail').value.trim().toLowerCase();
+        const phone = document.getElementById('regPhone').value.trim();
+        const pass = document.getElementById('regPass').value;
+        const conf = document.getElementById('regPassConfirm').value;
+
+        if (name.length < 2 || !email || !email.includes('@')) {
+          setInlineAlert('authRegAlert', 'Masukkan nama lengkap dan email yang valid.', 'error');
+          return;
+        }
+        if (pass.length < 6) {
+          setInlineAlert('authRegAlert', 'Kata sandi minimal 6 karakter.', 'error');
+          return;
+        }
+        if (pass !== conf) {
+          setInlineAlert('authRegAlert', 'Konfirmasi kata sandi tidak cocok.', 'error');
+          return;
+        }
+        const exists = registeredUsers.some(function (u) { return u.email === email; });
+        if (exists) {
+          setInlineAlert('authRegAlert', 'Email sudah terdaftar! Silakan login atau gunakan email lain.', 'error');
+          return;
+        }
+
+        registeredUsers.push({ name: name, email: email, phone: phone, password: pass });
+        setInlineAlert('authRegAlert', null);
+        // Bersihkan form daftar
+        document.getElementById('regName').value = '';
+        document.getElementById('regEmail').value = '';
+        document.getElementById('regPhone').value = '';
+        document.getElementById('regPass').value = '';
+        document.getElementById('regPassConfirm').value = '';
+
+        // Wajib login setelah daftar (JANGAN langsung masuk ke Beranda)
+        window.goToScreen('auth-login');
+        document.getElementById('loginIdentifier').value = email;
+        document.getElementById('loginPassword').value = '';
+        setInlineAlert('authLoginAlert', 'Pendaftaran berhasil! Silakan login menggunakan akun yang baru didaftarkan.', 'success');
+        showToast('Pendaftaran berhasil! Silakan login terlebih dahulu.');
+      };
+
+      window.handleLogin = function () {
+        const email = document.getElementById('loginIdentifier').value.trim().toLowerCase();
+        const pw = document.getElementById('loginPassword').value;
+
+        if (!email || !pw) {
+          setInlineAlert('authLoginAlert', 'Email dan kata sandi wajib diisi.', 'error');
+          return;
+        }
+        const userByEmail = registeredUsers.find(function (u) { return u.email === email; });
+        if (registeredUsers.length === 0 || !userByEmail) {
+          setInlineAlert('authLoginAlert', 'Akun belum terdaftar! Silakan daftar akun terlebih dahulu.', 'error');
+          showToast('Akun belum terdaftar!', 'error');
+          return;
+        }
+        if (userByEmail.password !== pw) {
+          setInlineAlert('authLoginAlert', 'Kata sandi salah! Pastikan sesuai dengan yang Anda daftarkan.', 'error');
+          showToast('Kata sandi tidak cocok.', 'error');
+          return;
+        }
+
+        setInlineAlert('authLoginAlert', null);
+        state.currentUser = userByEmail;
+        syncPassengers();
+        showToast('Berhasil masuk! Selamat datang, ' + state.currentUser.name + '.');
+        window.goToScreen('screen-01');
+      };
+
+      window.forgotNext = function (step) {
+        if (step === 2) {
+          const email = document.getElementById('forgotId').value.trim().toLowerCase();
+          const found = registeredUsers.find(function (u) { return u.email === email; });
+          if (!email || !found) {
+            setInlineAlert('authForgotAlert', 'Email belum terdaftar! Silakan daftar akun terlebih dahulu.', 'error');
+            return;
+          }
+          state.forgotTargetEmail = email;
+          setInlineAlert('authForgotAlert', null);
+          document.getElementById('forgotStep1').classList.add('hidden');
+          document.getElementById('forgotStep2').classList.remove('hidden');
+          showToast('Kode OTP simulasi: 4829');
+        } else if (step === 3) {
+          if (document.getElementById('forgotOtp').value.trim() !== '4829') {
+            setInlineAlert('authForgotAlert', 'Kode OTP salah. Gunakan kode simulasi: 4829.', 'error');
+            return;
+          }
+          setInlineAlert('authForgotAlert', null);
+          document.getElementById('forgotStep2').classList.add('hidden');
+          document.getElementById('forgotStep3').classList.remove('hidden');
+        }
+      };
+
+      window.completeForgotPassword = function () {
+        const newPw = document.getElementById('forgotNewPass').value;
+        if (newPw.length < 6) {
+          setInlineAlert('authForgotAlert', 'Kata sandi baru minimal 6 karakter.', 'error');
+          return;
+        }
+        const target = registeredUsers.find(function (u) { return u.email === state.forgotTargetEmail; });
+        if (target) target.password = newPw;
+        state.forgotTargetEmail = null;
+        document.getElementById('forgotStep1').classList.remove('hidden');
+        document.getElementById('forgotStep2').classList.add('hidden');
+        document.getElementById('forgotStep3').classList.add('hidden');
+        document.getElementById('forgotId').value = '';
+        document.getElementById('forgotOtp').value = '';
+        document.getElementById('forgotNewPass').value = '';
+        window.goToScreen('auth-login');
+        setInlineAlert('authLoginAlert', 'Kata sandi berhasil diperbarui! Silakan login dengan sandi baru.', 'success');
+      };
+
+      window.logoutUser = function () {
+        state.currentUser = null;
+        document.getElementById('loginPassword').value = '';
+        setInlineAlert('authLoginAlert', 'Anda telah keluar dari akun.', 'success');
+        window.goToScreen('auth-login');
+      };
+
+      // =========================================================
+      // LAYAR 01: PENCARIAN
+      // =========================================================
+      window.setTripType = function (type) {
+        state.tripType = type;
+        const one = document.getElementById('tripOneWayBtn');
+        const rnd = document.getElementById('tripRoundBtn');
+        const wrap = document.getElementById('returnDateWrap');
+        if (type === 'oneway') {
+          one.className = 'py-2 rounded-lg text-xs font-extrabold transition bg-white text-[#154360] shadow-sm';
+          rnd.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
+          wrap.classList.add('opacity-45', 'pointer-events-none');
+        } else {
+          rnd.className = 'py-2 rounded-lg text-xs font-extrabold transition bg-white text-[#154360] shadow-sm';
+          one.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-600';
+          wrap.classList.remove('opacity-45', 'pointer-events-none');
+        }
+      };
+
+      window.startFlightSearch = function () {
+        state.ppStep = 1;
+        state.selectedReturnFlight = null;
+        window.goToScreen('screen-02');
+      };
+
+      window.openAirportDropdown = function (field) { window.filterAirportDropdown(field, ''); };
+      window.filterAirportDropdown = function (field, q) {
+        const dropId = field === 'origin' ? 'originDropdown' : 'destDropdown';
+        document.getElementById(field === 'origin' ? 'destDropdown' : 'originDropdown').classList.add('hidden');
+        const query = (q || '').toLowerCase();
+        const drop = document.getElementById(dropId);
+        drop.innerHTML = AIRPORTS.filter(function (a) {
+          return a.city.toLowerCase().includes(query) || a.code.toLowerCase().includes(query) || a.name.toLowerCase().includes(query);
+        }).map(function (a) {
+          return '<button type="button" onclick="window.selectAirport(\'' + field + '\',\'' + a.code + '\')" class="w-full text-left px-3 py-2 hover:bg-sky-50 flex items-center justify-between text-xs">' +
+            '<div><p class="font-bold text-[#212F3D]">' + a.city + ' (' + a.code + ')</p><p class="text-[10px] text-slate-500">' + a.name + '</p></div>' +
+            '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded ' + (a.region === 'Internasional' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900') + '">' + a.region + '</span></button>';
+        }).join('');
+        drop.classList.remove('hidden');
+      };
+
+      window.selectAirport = function (field, code) {
+        const a = AIRPORTS.find(function (x) { return x.code === code; });
+        if (!a) return;
+        if (field === 'origin') { state.origin = code; document.getElementById('originInput').value = a.city + ' (' + a.code + ')'; document.getElementById('originDropdown').classList.add('hidden'); }
+        else { state.dest = code; document.getElementById('destInput').value = a.city + ' (' + a.code + ')'; document.getElementById('destDropdown').classList.add('hidden'); }
+        updateRouteBadge();
+      };
+
+      window.swapRoutes = function () {
+        const t = state.origin; state.origin = state.dest; state.dest = t;
+        const o = AIRPORTS.find(function (x) { return x.code === state.origin; });
+        const d = AIRPORTS.find(function (x) { return x.code === state.dest; });
+        document.getElementById('originInput').value = o.city + ' (' + o.code + ')';
+        document.getElementById('destInput').value = d.city + ' (' + d.code + ')';
+        updateRouteBadge();
+        showToast('Rute ditukar: ' + state.origin + ' → ' + state.dest);
+      };
+
+      function updateRouteBadge() {
+        const badge = document.getElementById('routeTypeBadge');
+        if (isInternational()) {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-bold';
+          badge.innerHTML = '<i class="fa-solid fa-passport"></i><span>Rute Internasional (Wajib Paspor)</span>';
+        } else {
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 text-[10px] font-bold';
+          badge.innerHTML = '<i class="fa-solid fa-id-card"></i><span>Rute Domestik (Wajib NIK 16 digit)</span>';
+        }
+      }
+
+      window.updateSearchState = function () {
+        state.departDate = document.getElementById('departDate').value;
+        state.returnDate = document.getElementById('returnDate').value;
+      };
+
+      window.openPriceCalendarModal = function () {
+        const max = Math.max.apply(null, CALENDAR_PRICES.map(function (c) { return c.price; }));
+        document.getElementById('calendarBars').innerHTML = CALENDAR_PRICES.map(function (c) {
+          const pct = Math.max(30, Math.round((c.price / max) * 100));
+          const isLow = c.price === 890000;
+          return '<button type="button" onclick="window.pickCalendarDate(\'' + c.date + '\')" class="flex flex-col items-center gap-1 h-full justify-end">' +
+            '<span class="text-[9px] font-extrabold ' + (isLow ? 'text-emerald-700' : 'text-slate-600') + '">' + Math.round(c.price / 1000) + 'rb</span>' +
+            '<div class="w-full rounded-t-lg ' + (isLow ? 'bg-emerald-500' : 'bg-[#2980B9]') + '" style="height:' + pct + '%"></div>' +
+            '<span class="text-[10px] font-bold text-slate-700">' + c.label + '</span></button>';
+        }).join('');
+        document.getElementById('priceCalendarModal').classList.remove('hidden');
+      };
+
+      window.pickCalendarDate = function (d) {
+        state.departDate = d;
+        document.getElementById('departDate').value = d;
+        window.closeModal('priceCalendarModal');
+        showToast('Tanggal diubah ke ' + d);
+      };
+
+      window.openPaxModal = function () {
+        renderCabinClassList();
+        document.getElementById('cntAdult').textContent = state.pax.adult;
+        document.getElementById('cntChild').textContent = state.pax.child;
+        document.getElementById('cntInfant').textContent = state.pax.infant;
+        document.getElementById('paxModal').classList.remove('hidden');
+      };
+
+      window.adjustPax = function (type, delta) {
+        const next = state.pax[type] + delta;
+        if (type === 'adult') { if (next < 1 || next > 7) return; state.pax.adult = next; if (state.pax.infant > state.pax.adult) state.pax.infant = state.pax.adult; }
+        else if (type === 'child') { if (next < 0 || next > 6) return; state.pax.child = next; }
+        else if (type === 'infant') { if (next < 0) return; if (next > state.pax.adult) { showToast('Maksimal 1 bayi per 1 dewasa.', 'error'); return; } state.pax.infant = next; }
+        document.getElementById('cntAdult').textContent = state.pax.adult;
+        document.getElementById('cntChild').textContent = state.pax.child;
+        document.getElementById('cntInfant').textContent = state.pax.infant;
+      };
+
+      function renderCabinClassList() {
+        document.getElementById('cabinClassList').innerHTML = Object.keys(CABIN_CLASSES).map(function (c) {
+          const active = state.cabinClass === c;
+          return '<button type="button" onclick="window.selectCabinClass(\'' + c + '\')" class="w-full text-left p-2.5 rounded-xl border ' + (active ? 'bg-sky-50 border-[#154360] ring-1 ring-[#154360]' : 'bg-white border-slate-200') + '">' +
+            '<div class="flex justify-between"><span class="text-xs font-extrabold text-[#154360]">' + c + '</span>' + (active ? '<i class="fa-solid fa-circle-check text-[#154360]"></i>' : '') + '</div>' +
+            '<p class="text-[10px] text-slate-600 mt-0.5">' + CABIN_CLASSES[c].benefit + '</p></button>';
+        }).join('');
+      }
+
+      window.selectCabinClass = function (c) { state.cabinClass = c; renderCabinClassList(); };
+      window.applyPaxAndClass = function () { updatePaxSummaryUI(); syncPassengers(); window.closeModal('paxModal'); };
+
+      function updatePaxSummaryUI() {
+        const parts = [state.pax.adult + ' Dewasa'];
+        if (state.pax.child > 0) parts.push(state.pax.child + ' Anak');
+        if (state.pax.infant > 0) parts.push(state.pax.infant + ' Bayi');
+        document.getElementById('paxClassSummary').textContent = parts.join(', ') + ' • ' + state.cabinClass;
+        document.getElementById('homeCabinBenefitCard').innerHTML = '<p class="font-extrabold text-[#154360]">' + state.cabinClass + '</p><p class="text-slate-700">' + CABIN_CLASSES[state.cabinClass].benefit + '</p>';
+      }
+
+      // =========================================================
+      // LAYAR 02: HASIL PENCARIAN (PP 2 LANGKAH)
+      // =========================================================
+      window.setFlightFilter = function (filter) {
+        state.flightFilter = filter;
+        document.querySelectorAll('.filter-chip').forEach(function (btn) {
+          const active = btn.getAttribute('data-filter') === filter;
+          btn.className = 'filter-chip shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold border ' + (active ? 'bg-[#154360] text-white border-[#154360]' : 'bg-white text-slate-700 border-slate-300');
+        });
+        renderFlights();
+      };
+
+      window.changeOutboundChoice = function () {
+        state.ppStep = 1;
+        renderFlights();
+        showToast('Silakan pilih ulang Tiket Pergi.');
+      };
+
+      function renderFlights() {
+        const isPP = state.tripType === 'roundtrip';
+        const isReturnStep = isPP && state.ppStep === 2;
+        const fromCode = isReturnStep ? state.dest : state.origin;
+        const toCode = isReturnStep ? state.origin : state.dest;
+        const activeDate = isReturnStep ? state.returnDate : state.departDate;
+
+        const rtBanner = document.getElementById('roundTripBanner');
+        rtBanner.classList.toggle('hidden', !isPP);
+        if (isPP) {
+          const s1 = document.getElementById('rtStep1Badge');
+          const s2 = document.getElementById('rtStep2Badge');
+          s1.className = 'p-2 rounded-xl border text-center font-extrabold ' + (!isReturnStep ? 'bg-[#154360] text-white border-[#154360]' : 'bg-emerald-50 text-emerald-900 border-emerald-300');
+          s1.textContent = isReturnStep ? '✓ 1. Tiket Pergi Dipilih' : '1. Pilih Tiket Pergi';
+          s2.className = 'p-2 rounded-xl border text-center font-extrabold ' + (isReturnStep ? 'bg-[#154360] text-white border-[#154360]' : 'bg-slate-100 text-slate-500 border-slate-200');
+          s2.textContent = '2. Pilih Tiket Pulang';
+          const outBar = document.getElementById('rtSelectedOutboundBar');
+          outBar.classList.toggle('hidden', !isReturnStep);
+          if (isReturnStep && state.selectedOutboundFlight) {
+            document.getElementById('rtSelectedOutboundText').textContent = 'Pergi: ' + state.selectedOutboundFlight.airline + ' (' + state.origin + '→' + state.dest + ')';
+          }
+        }
+
+        document.getElementById('searchRouteTitle').textContent = (isPP ? (isReturnStep ? 'PULANG: ' : 'PERGI: ') : '') + fromCode + ' → ' + toCode;
+        document.getElementById('searchRouteSub').textContent = activeDate + ' • ' + document.getElementById('paxClassSummary').textContent;
+
+        let list = FLIGHTS.slice();
+        if (state.flightFilter === 'cheapest') list.sort(function (a, b) { return a.basePrice - b.basePrice; });
+        if (state.flightFilter === 'direct') list = list.filter(function (f) { return f.transit === 0; });
+        if (state.flightFilter === 'transit') list = list.filter(function (f) { return f.transit > 0; });
+        if (state.flightFilter === 'baggage') list = list.filter(function (f) { return f.baggageKg >= 20; });
+
+        document.getElementById('flightResultsList').innerHTML = list.map(function (f) {
+          const low = f.status === 'Hampir Habis';
+          return '<div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-sm space-y-2.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<div><p class="text-xs font-extrabold text-[#154360]">' + f.airline + '</p><p class="text-[10px] text-slate-500">' + f.id + ' • ' + (f.baggageKg > 0 ? 'Bagasi ' + f.baggageKg + 'kg' : 'Kabin 7kg') + '</p></div>' +
+              '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ' + (low ? 'bg-amber-100 text-amber-950' : 'bg-emerald-100 text-emerald-950') + '"><i class="fa-solid ' + (low ? 'fa-triangle-exclamation' : 'fa-circle-check') + '"></i>' + f.status + '</span>' +
+            '</div>' +
+            '<div class="flex items-center justify-between text-center bg-slate-50 rounded-xl px-3 py-2">' +
+              '<div><p class="text-sm font-extrabold">' + f.depart + '</p><p class="text-[10px] font-bold text-slate-500">' + fromCode + '</p></div>' +
+              '<div class="text-[10px] font-bold text-slate-500">' + f.duration + '</div>' +
+              '<div><p class="text-sm font-extrabold">' + f.arrive + '</p><p class="text-[10px] font-bold text-slate-500">' + toCode + '</p></div>' +
+            '</div>' +
+            buildTransitTrackHtml(f, fromCode, toCode) +
+            '<div class="flex items-end justify-between gap-2">' +
+              '<div><p class="text-[10px] font-bold text-emerald-700"><i class="fa-solid fa-tag mr-1"></i>Hemat ' + formatIDR(f.promo) + ' otomatis</p>' +
+              '<p class="text-base font-extrabold text-[#154360]">' + formatIDR(getLegUnitPrice(f)) + '</p>' +
+              '<p class="text-[9px] text-slate-500">All-in / penumpang dewasa</p></div>' +
+              '<button type="button" onclick="window.selectFlight(\'' + f.id + '\')" class="px-4 py-2 rounded-xl bg-[#154360] hover:bg-[#0f3147] text-white text-xs font-extrabold">' + (isPP && !isReturnStep ? 'Pilih Pergi' : (isReturnStep ? 'Pilih Pulang' : 'Pilih')) + '</button>' +
+            '</div></div>';
+        }).join('');
+      }
+
+      window.selectFlight = function (id) {
+        const chosen = FLIGHTS.find(function (f) { return f.id === id; }) || FLIGHTS[0];
+        if (state.tripType === 'roundtrip' && state.ppStep === 1) {
+          state.selectedOutboundFlight = chosen;
+          state.ppStep = 2;
+          renderFlights();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast('Tiket Pergi dipilih! Sekarang pilih Tiket Pulang.');
+          return;
+        }
+        if (state.tripType === 'roundtrip' && state.ppStep === 2) {
+          state.selectedReturnFlight = chosen;
+        } else {
+          state.selectedOutboundFlight = chosen;
+          state.selectedReturnFlight = null;
+        }
+        clearInterval(state.timerInterval);
+        state.lockSeconds = 14 * 60 + 59;
+        state.timerInterval = setInterval(function () {
+          if (state.lockSeconds > 0) state.lockSeconds--;
+          const el = document.getElementById('priceLockTimer');
+          if (el) el.textContent = String(Math.floor(state.lockSeconds / 60)).padStart(2, '0') + ':' + String(state.lockSeconds % 60).padStart(2, '0');
+        }, 1000);
+        window.goToScreen('screen-03');
+      };
+
+      // =========================================================
+      // LAYAR 03: DATA PENUMPANG (NIK DOMESTIK / PASPOR INTERNASIONAL)
+      // =========================================================
+      function renderPassengerForms() {
+        syncPassengers();
+        const intl = isInternational();
+        const banner = document.getElementById('docNoticeBanner');
+        if (intl) {
+          banner.className = 'p-3 rounded-2xl bg-amber-50 border border-amber-400 text-[11px] text-amber-950 flex items-start gap-2';
+          banner.innerHTML = '<i class="fa-solid fa-passport text-amber-700 mt-0.5"></i><span><strong>Rute Internasional:</strong> Wajib mengisi Nomor Paspor &amp; Masa Berlaku min. <strong>6 bulan</strong> sebelum terbang.</span>';
+        } else {
+          banner.className = 'p-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-[11px] text-emerald-950 flex items-start gap-2';
+          banner.innerHTML = '<i class="fa-solid fa-id-card text-emerald-700 mt-0.5"></i><span><strong>Rute Domestik:</strong> Wajib mengisi <strong>NIK (16 digit)</strong> sesuai KTP/KK untuk setiap penumpang.</span>';
+        }
+
+        document.getElementById('passengerFormsContainer').innerHTML = state.passengers.map(function (p, i) {
+          const nikValid = (p.nik || '').replace(/\D/g, '').length === 16;
+          return '<div class="bg-white rounded-2xl p-3.5 border border-slate-200 space-y-2.5">' +
+            '<div class="flex items-center justify-between"><h3 class="text-xs font-extrabold text-[#154360]">' + p.label + '</h3>' + (p.type === 'infant' ? '<span class="text-[10px] font-bold text-slate-500">Dipangku dewasa</span>' : '') + '</div>' +
+            '<div><label class="block text-[10px] font-bold text-slate-700 mb-1">Nama Lengkap sesuai KTP/Paspor</label>' +
+            '<input type="text" value="' + (p.name || '') + '" oninput="window.updatePaxField(' + i + ',\'name\',this.value)" placeholder="Contoh: Budi Santoso" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold" /></div>' +
+            (intl ? (
+              '<div class="grid grid-cols-2 gap-2 pt-1 border-t border-dashed border-slate-200">' +
+                '<div><label class="block text-[10px] font-bold text-amber-900 mb-1">Nomor Paspor</label><input type="text" value="' + (p.passport || '') + '" oninput="window.updatePaxField(' + i + ',\'passport\',this.value)" placeholder="A1234567" class="w-full px-2.5 py-2 rounded-xl border border-amber-300 text-xs font-semibold" /></div>' +
+                '<div><label class="block text-[10px] font-bold text-amber-900 mb-1">Exp. Paspor</label><input type="date" value="' + (p.passportExp || '') + '" oninput="window.updatePaxField(' + i + ',\'passportExp\',this.value)" class="w-full px-2 py-2 rounded-xl border border-amber-300 text-xs font-semibold" /></div>' +
+              '</div>'
+            ) : (
+              '<div class="pt-1 border-t border-dashed border-slate-200">' +
+                '<div class="flex items-center justify-between mb-1"><label class="text-[10px] font-bold text-[#154360]">NIK (16 Digit)</label><span id="nikStatus-' + i + '" class="text-[9px] font-bold ' + (nikValid ? 'text-emerald-700' : 'text-slate-500') + '">' + (nikValid ? '✓ 16/16 digit valid' : (p.nik || '').replace(/\D/g, '').length + '/16 digit') + '</span></div>' +
+                '<input type="text" inputmode="numeric" maxlength="16" value="' + (p.nik || '') + '" oninput="window.updateNikField(' + i + ', this)" placeholder="16 digit sesuai KTP/KK" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold tracking-wide" />' +
+              '</div>'
+            )) +
+          '</div>';
+        }).join('');
+
+        const outF = state.selectedOutboundFlight || FLIGHTS[0];
+        let html = '<div><p class="text-[10px] font-bold text-slate-500 uppercase">Pergi (' + state.departDate + ')</p><p><strong>' + outF.airline + ' (' + outF.id + ')</strong> • ' + state.origin + ' → ' + state.dest + '</p>' + buildTransitTrackHtml(outF, state.origin, state.dest) + '</div>';
+        if (state.tripType === 'roundtrip' && state.selectedReturnFlight) {
+          const retF = state.selectedReturnFlight;
+          html += '<div class="pt-1.5 border-t border-dashed border-slate-200"><p class="text-[10px] font-bold text-slate-500 uppercase">Pulang (' + state.returnDate + ')</p><p><strong>' + retF.airline + ' (' + retF.id + ')</strong> • ' + state.dest + ' → ' + state.origin + '</p>' + buildTransitTrackHtml(retF, state.dest, state.origin) + '</div>';
+        }
+        html += '<p class="font-extrabold text-[#154360] pt-1">Subtotal Tiket All-In: ' + formatIDR(getTicketSubtotal()) + '</p>';
+        document.getElementById('screen3Summary').innerHTML = html;
+      }
+
+      window.updatePaxField = function (i, field, val) { if (state.passengers[i]) state.passengers[i][field] = val; };
+      window.updateNikField = function (i, input) {
+        const clean = input.value.replace(/\D/g, '').slice(0, 16);
+        input.value = clean;
+        if (state.passengers[i]) state.passengers[i].nik = clean;
+        const st = document.getElementById('nikStatus-' + i);
+        if (st) {
+          st.textContent = clean.length === 16 ? '✓ 16/16 digit valid' : clean.length + '/16 digit';
+          st.className = 'text-[9px] font-bold ' + (clean.length === 16 ? 'text-emerald-700' : 'text-slate-500');
+        }
+      };
+
+      window.validatePassengersAndNext = function () {
+        const intl = isInternational();
+        const dep = new Date(state.departDate + 'T00:00:00');
+        const minExp = new Date(dep); minExp.setMonth(minExp.getMonth() + 6);
+        for (let i = 0; i < state.passengers.length; i++) {
+          const p = state.passengers[i];
+          if (!p.name || p.name.trim().length < 2) { showToast('Lengkapi nama untuk ' + p.label + '.', 'error'); return; }
+          if (intl) {
+            if (!p.passport || p.passport.trim().length < 6) { showToast('Isi nomor paspor valid untuk ' + p.label + '.', 'error'); return; }
+            if (!p.passportExp || new Date(p.passportExp + 'T00:00:00') < minExp) { showToast('Masa berlaku paspor ' + p.label + ' min. 6 bulan.', 'error'); return; }
+          } else {
+            if (!p.nik || p.nik.replace(/\D/g, '').length !== 16) { showToast('NIK ' + p.label + ' wajib 16 digit.', 'error'); return; }
+          }
+        }
+        window.goToScreen('screen-03b');
+      };
+
+      // =========================================================
+      // LAYAR 03b: SEAT MAP (BERBAYAR VS ACAK GRATIS)
+      // =========================================================
+      function renderSeatMap() {
+        syncPassengers();
+        const seated = getSeatedPassengers();
+        if (state.activeSeatPaxIndex >= seated.length) state.activeSeatPaxIndex = 0;
+        const activePax = seated[state.activeSeatPaxIndex];
+
+        document.getElementById('seatPaxTabs').innerHTML = seated.map(function (p, i) {
+          const active = i === state.activeSeatPaxIndex;
+          const tag = p.seatRandom ? 'Acak Gratis' : (p.seat ? (p.seat + ' +' + (getSeatPrice(p.seat) / 1000) + 'rb') : 'Belum Pilih');
+          return '<button type="button" onclick="window.setActiveSeatPax(' + i + ')" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border ' +
+            (active ? 'bg-[#154360] text-white border-[#154360]' : 'bg-slate-50 text-slate-700 border-slate-300') + '">' + (p.name || p.label) + ' (' + tag + ')</button>';
+        }).join('');
+
+        const otherSeats = {};
+        seated.forEach(function (p, i) { if (i !== state.activeSeatPaxIndex && p.seat && !p.seatRandom) otherSeats[p.seat] = true; });
+        const rows = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        const leftCols = ['A', 'B', 'C'];
+        const rightCols = ['D', 'E', 'F'];
+
+        function seatBtn(code, isExtra) {
+          const isTaken = Boolean(TAKEN_SEATS[code] || otherSeats[code]);
+          const isMine = activePax && !activePax.seatRandom && activePax.seat === code;
+          let cls = 'bg-white border-slate-300 text-slate-800 hover:border-[#2980B9]';
+          let lbl = code;
+          if (isTaken) { cls = 'bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed'; lbl = '<i class="fa-solid fa-xmark text-[10px]"></i>'; }
+          else if (isMine) { cls = 'bg-[#154360] border-[#154360] text-white ring-2 ring-[#2980B9]'; lbl = '<i class="fa-solid fa-check text-[10px]"></i>'; }
+          else if (isExtra) { cls = 'bg-amber-50 border-amber-400 text-amber-950'; lbl = '★'; }
+          return '<button type="button" ' + (isTaken ? 'disabled' : 'onclick="window.selectSeat(\'' + code + '\')"') + ' class="h-9 w-full rounded-lg border text-[10px] font-bold flex items-center justify-center ' + cls + '">' + lbl + '</button>';
+        }
+
+        document.getElementById('seatMapGrid').innerHTML = rows.map(function (r) {
+          const isExtra = (r === 1 || r === 5);
+          return '<div class="grid grid-cols-[repeat(3,minmax(0,1fr))_2.25rem_repeat(3,minmax(0,1fr))] gap-1.5 items-center">' +
+            leftCols.map(function (c) { return seatBtn(r + c, isExtra); }).join('') +
+            '<div class="text-center text-[10px] font-extrabold text-slate-400">' + r + '</div>' +
+            rightCols.map(function (c) { return seatBtn(r + c, isExtra); }).join('') + '</div>';
+        }).join('');
+
+        document.getElementById('seatFeeText').textContent = state.randomSeatMode ? 'Rp 0 (Kursi Acak Gratis)' : formatIDR(getTotalSeatFee());
+      }
+
+      window.setActiveSeatPax = function (i) { state.activeSeatPaxIndex = i; renderSeatMap(); };
+      window.selectSeat = function (code) {
+        const seated = getSeatedPassengers();
+        state.randomSeatMode = false;
+        if (seated[state.activeSeatPaxIndex]) {
+          seated[state.activeSeatPaxIndex].seat = code;
+          seated[state.activeSeatPaxIndex].seatRandom = false;
+          renderSeatMap();
+          showToast('Kursi ' + code + ' dipilih (+' + formatIDR(getSeatPrice(code)) + ').');
+        }
+      };
+
+      window.assignRandomSeats = function () {
+        const pool = [];
+        const cols = ['A', 'B', 'C', 'D', 'E', 'F'];
+        [2, 3, 4, 6, 7, 8, 9, 10].forEach(function (r) {
+          cols.forEach(function (c) { const code = r + c; if (!TAKEN_SEATS[code]) pool.push(code); });
+        });
+        state.randomSeatMode = true;
+        getSeatedPassengers().forEach(function (p) {
+          const idx = Math.floor(Math.random() * pool.length);
+          p.seat = pool.splice(idx, 1)[0] || '7A';
+          p.seatRandom = true;
+        });
+        showToast('Kursi acak gratis (Rp0) berhasil ditetapkan.');
+        window.goToScreen('screen-03c');
+      };
+
+      // =========================================================
+      // LAYAR 03c: BAGASI & MAKANAN
+      // =========================================================
+      function renderAddons() {
+        syncPassengers();
+        const seated = getSeatedPassengers();
+        if (state.activeAddonPaxIndex >= seated.length) state.activeAddonPaxIndex = 0;
+        const activePax = seated[state.activeAddonPaxIndex];
+        const f = state.selectedOutboundFlight || FLIGHTS[0];
+        document.getElementById('addonAirlineBadge').textContent = f.airline + ' (' + f.id + ')';
+        document.getElementById('checkedBagInfoText').innerHTML = '<p class="font-extrabold text-[#154360]">Bagasi Tercatat — ' + (f.baggageKg > 0 ? f.baggageKg + ' kg Gratis' : 'Tidak Termasuk') + '</p><p>' + (f.baggageKg > 0 ? 'Sudah termasuk ' + f.baggageKg + ' kg bagasi tercatat.' : 'Tambahkan kuota jika membawa koper besar.') + '</p>';
+        document.getElementById('addonPaxTabs').innerHTML = seated.map(function (p, i) {
+          const active = i === state.activeAddonPaxIndex;
+          return '<button type="button" onclick="window.setActiveAddonPax(' + i + ')" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border ' + (active ? 'bg-[#154360] text-white border-[#154360]' : 'bg-slate-50 text-slate-700 border-slate-300') + '">' + (p.name || p.label) + '</button>';
+        }).join('');
+        document.getElementById('baggageOptionsList').innerHTML = BAGGAGE_OPTIONS.map(function (b) {
+          const active = activePax && activePax.extraBagKg === b.kg;
+          return '<button type="button" onclick="window.selectBaggage(' + b.kg + ')" class="p-2.5 rounded-xl border text-left ' + (active ? 'bg-sky-50 border-[#154360] ring-1 ring-[#154360]' : 'bg-white border-slate-200') + '"><p class="text-xs font-extrabold text-[#154360]">' + b.label + '</p><p class="text-[10px] text-slate-600">' + (b.price === 0 ? 'Gratis' : formatIDR(b.price)) + '</p></button>';
+        }).join('');
+        document.getElementById('mealOptionsList').innerHTML = MEAL_OPTIONS.map(function (m) {
+          const active = activePax && activePax.mealId === m.id;
+          return '<button type="button" onclick="window.selectMeal(\'' + m.id + '\')" class="w-full p-2.5 rounded-xl border flex items-center justify-between text-left ' + (active ? 'bg-sky-50 border-[#154360] ring-1 ring-[#154360]' : 'bg-white border-slate-200') + '"><div><p class="text-xs font-extrabold">' + m.name + '</p><p class="text-[10px] text-slate-500">' + m.desc + '</p></div><span class="text-xs font-extrabold text-[#154360]">' + (m.price === 0 ? 'Gratis' : formatIDR(m.price)) + '</span></button>';
+        }).join('');
+        document.getElementById('addonTotalFeeText').textContent = formatIDR(getTotalAddonFee());
+      }
+
+      window.setActiveAddonPax = function (i) { state.activeAddonPaxIndex = i; renderAddons(); };
+      window.selectBaggage = function (kg) { const s = getSeatedPassengers(); if (s[state.activeAddonPaxIndex]) { s[state.activeAddonPaxIndex].extraBagKg = kg; renderAddons(); } };
+      window.selectMeal = function (id) { const s = getSeatedPassengers(); if (s[state.activeAddonPaxIndex]) { s[state.activeAddonPaxIndex].mealId = id; renderAddons(); } };
+
+      // =========================================================
+      // LAYAR 04: PEMBAYARAN PENUH & SPLIT-PAY
+      // =========================================================
+      window.setPayMode = function (mode) {
+        state.payMode = mode;
+        document.getElementById('payTabFull').className = 'py-2 rounded-lg text-xs transition ' + (mode === 'full' ? 'font-extrabold bg-white text-[#154360] shadow-sm' : 'font-bold text-slate-700');
+        document.getElementById('payTabSplit').className = 'py-2 rounded-lg text-xs transition ' + (mode === 'split' ? 'font-extrabold bg-white text-[#154360] shadow-sm' : 'font-bold text-slate-700');
+        document.getElementById('panelPayFull').classList.toggle('hidden', mode !== 'full');
+        document.getElementById('panelPaySplit').classList.toggle('hidden', mode !== 'split');
+        renderPayment();
+      };
+
+      function renderPayment() {
+        syncPassengers();
+        const tSum = getTicketSubtotal(), sSum = getTotalSeatFee(), aSum = getTotalAddonFee(), total = tSum + sSum + aSum;
+        document.getElementById('paymentBreakdown').innerHTML =
+          '<div class="flex justify-between"><span>Subtotal Tiket All-In' + (state.tripType === 'roundtrip' ? ' (PP)' : '') + '</span><strong>' + formatIDR(tSum) + '</strong></div>' +
+          '<div class="flex justify-between"><span>Biaya Kursi</span><strong>' + (state.randomSeatMode ? 'Rp 0 (Acak Gratis)' : formatIDR(sSum)) + '</strong></div>' +
+          '<div class="flex justify-between"><span>Bagasi &amp; Makanan</span><strong>' + formatIDR(aSum) + '</strong></div>';
+        document.getElementById('paymentGrandTotal').textContent = formatIDR(total);
+
+        const seated = getSeatedPassengers();
+        const perPax = Math.ceil(total / Math.max(1, seated.length));
+        document.getElementById('splitPayList').innerHTML = seated.map(function (p) {
+          const paid = Boolean(state.splitPaid[p.key]);
+          const safeName = (p.name || p.label).replace(/'/g, '');
+          return '<div class="p-3 rounded-xl border border-slate-200 space-y-2">' +
+            '<div class="flex items-center justify-between"><div><p class="text-xs font-extrabold text-[#212F3D]">' + (p.name || p.label) + '</p><p class="text-[11px] font-bold text-[#154360]">' + formatIDR(perPax) + '</p></div>' +
+            '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full ' + (paid ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900') + '">' + (paid ? 'Lunas' : 'Belum Bayar') + '</span></div>' +
+            '<div class="grid grid-cols-2 gap-2">' +
+              '<button type="button" onclick="window.openShareSplitModal(\'' + p.key + '\',\'' + safeName + '\',' + perPax + ')" class="py-1.5 rounded-lg bg-sky-50 border border-[#2980B9] text-[#154360] text-[10px] font-extrabold"><i class="fa-solid fa-share-nodes mr-1"></i>Kirim Tautan</button>' +
+              '<button type="button" onclick="window.toggleSplitPaid(\'' + p.key + '\')" class="py-1.5 rounded-lg text-[10px] font-extrabold ' + (paid ? 'bg-slate-100 text-slate-700 border border-slate-300' : 'bg-[#154360] text-white') + '">' + (paid ? 'Batalkan' : 'Simulasi Bayar') + '</button>' +
+            '</div></div>';
+        }).join('');
+      }
+
+      window.openShareSplitModal = function (key, name, amount) {
+        document.getElementById('shareSplitTarget').textContent = 'Tagihan patungan untuk ' + name + ' sebesar ' + formatIDR(amount) + ':';
+        document.getElementById('shareSplitLinkInput').value = 'https://skyora.id/split/SKY842/' + key;
+        document.getElementById('shareSplitModal').classList.remove('hidden');
+      };
+
+      window.copyShareLink = function () {
+        const inp = document.getElementById('shareSplitLinkInput');
+        inp.select();
+        document.execCommand('copy');
+        showToast('Tautan pembayaran berhasil disalin.');
+      };
+
+      window.simulateWhatsAppShare = function () {
+        window.closeModal('shareSplitModal');
+        showToast('Tautan pembayaran berhasil dikirim via WhatsApp (simulasi).');
+      };
+
+      window.toggleSplitPaid = function (key) {
+        state.splitPaid[key] = !state.splitPaid[key];
+        const seated = getSeatedPassengers();
+        state.ticketIssued = seated.every(function (p) { return Boolean(state.splitPaid[p.key]); });
+        renderPayment();
+        showToast(state.ticketIssued ? 'Semua anggota lunas! Tiket terbit.' : 'Status pembayaran diperbarui.');
+      };
+
+      window.completeFullPayment = function () {
+        getSeatedPassengers().forEach(function (p) { state.splitPaid[p.key] = true; });
+        state.ticketIssued = true;
+        showToast('Pembayaran lunas! E-Ticket siap dipindai.');
+        window.goToScreen('screen-05');
+      };
+
+      // =========================================================
+      // LAYAR 05: DYNAMIC STEPPER, QR E-TICKET, RESCHEDULE, REFUND
+      // =========================================================
+      function renderTicketStatus() {
+        syncPassengers();
+        const seated = getSeatedPassengers();
+        const paidCount = seated.filter(function (p) { return Boolean(state.splitPaid[p.key]); }).length;
+        const allPaid = paidCount === seated.length && seated.length > 0;
+        const stage = allPaid ? 3 : (paidCount > 0 ? 2 : 1);
+
+        function stepHtml(num, icon, label) {
+          const isCurr = stage === num;
+          const isDone = stage > num;
+          const dotCls = isCurr ? 'bg-[#154360] text-white ring-2 ring-[#2980B9]' : (isDone ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400');
+          const txtCls = isCurr ? 'font-extrabold text-[#154360]' : (isDone ? 'font-semibold text-emerald-700' : 'font-normal text-slate-400');
+          return '<span class="w-6 h-6 mx-auto mb-1 rounded-full ' + dotCls + ' flex items-center justify-center"><i class="fa-solid ' + (isDone ? 'fa-check' : icon) + '"></i></span><span class="' + txtCls + '">' + label + '</span>';
+        }
+        document.getElementById('progStep1').innerHTML = stepHtml(1, 'fa-receipt', 'Menunggu Bayar');
+        document.getElementById('progStep2').innerHTML = stepHtml(2, 'fa-users', 'Sebagian Lunas');
+        document.getElementById('progStep3').innerHTML = stepHtml(3, 'fa-ticket', 'Tiket Terbit');
+        document.getElementById('progLine1').className = 'w-6 h-0.5 -mt-4 ' + (stage >= 2 ? 'bg-emerald-500' : 'bg-slate-200');
+        document.getElementById('progLine2').className = 'w-6 h-0.5 -mt-4 ' + (stage >= 3 ? 'bg-emerald-500' : 'bg-slate-200');
+
+        const f = state.selectedOutboundFlight || FLIGHTS[0];
+        const banner = document.getElementById('ticketStatusBanner');
+        const badge = document.getElementById('eticketBadge');
+        const reschBtn = document.getElementById('rescheduleActionBtn');
+        const reschNote = document.getElementById('rescheduleDisabledNote');
+        const isRefunded = Boolean(state.refundStatus);
+
+        reschBtn.disabled = isRefunded;
+        reschBtn.className = isRefunded
+          ? 'py-2.5 rounded-xl bg-slate-200 border border-slate-300 text-slate-400 text-xs font-bold cursor-not-allowed'
+          : 'py-2.5 rounded-xl bg-amber-50 border border-amber-400 text-amber-950 text-xs font-extrabold hover:bg-amber-100 transition';
+        reschNote.classList.toggle('hidden', !isRefunded);
+        document.getElementById('refundTrackerCard').classList.toggle('hidden', !isRefunded);
+
+        if (isRefunded && state.refundMeta) {
+          const done = state.refundStage >= 4;
+          banner.className = done ? 'p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-950' : 'p-3 rounded-xl bg-red-50 border border-red-300 text-xs text-red-950';
+          banner.innerHTML = done ? '<strong>Refund Selesai!</strong> Dana <strong>' + formatIDR(state.refundMeta.amount) + '</strong> sudah masuk ke ' + state.refundMeta.method + '.' : '<strong>Refund Diproses (Tahap ' + state.refundStage + '/4).</strong> Reschedule otomatis dikunci &amp; data transaksi direset.';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold ' + (done ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900');
+          badge.textContent = done ? 'Refund Masuk' : 'Refund Diproses';
+
+          document.getElementById('refundRefText').textContent = 'Ref: ' + state.refundMeta.refNo;
+          document.getElementById('refundTrackerBadge').textContent = done ? 'Selesai (4/4)' : 'Tahap ' + state.refundStage + '/4';
+          const stages = [
+            { title: '1. Pengajuan Diterima', desc: 'Formulir refund tercatat di sistem Skyora.' },
+            { title: '2. Verifikasi Maskapai', desc: 'Maskapai memeriksa ketentuan tarif & kursi.' },
+            { title: '3. Dana Dikirim ke Bank/E-Wallet', desc: 'Proses transfer ke ' + state.refundMeta.method + '.' },
+            { title: '4. Refund Masuk / Selesai', desc: 'Dana bersih telah diterima sepenuhnya.' }
+          ];
+          document.getElementById('refundTimelineList').innerHTML = stages.map(function (st, idx) {
+            const sn = idx + 1;
+            const isD = state.refundStage > sn || (sn === 4 && state.refundStage >= 4);
+            const isC = state.refundStage === sn && !isD;
+            return '<div class="flex items-start gap-2.5 text-[11px]"><span class="w-6 h-6 rounded-full ' + (isD ? 'bg-emerald-600 text-white' : (isC ? 'bg-[#2980B9] text-white' : 'bg-slate-200 text-slate-500')) + ' flex items-center justify-center shrink-0 text-[10px]"><i class="fa-solid ' + (isD ? 'fa-check' : (isC ? 'fa-spinner fa-spin' : 'fa-clock')) + '"></i></span><div><p class="font-extrabold ' + (isD || isC ? 'text-slate-900' : 'text-slate-400') + '">' + st.title + '</p><p class="text-[10px] text-slate-500">' + st.desc + '</p></div></div>';
+          }).join('');
+          document.getElementById('refundSummaryFooter').innerHTML = '<div class="flex justify-between"><span>Dana bersih:</span><strong>' + formatIDR(state.refundMeta.amount) + '</strong></div><div class="flex justify-between"><span>Tujuan:</span><strong>' + state.refundMeta.method + '</strong></div>';
+          document.getElementById('advanceRefundBtn').classList.toggle('hidden', done);
+        } else if (state.rescheduled) {
+          banner.className = 'p-3 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950';
+          banner.innerHTML = '<strong>Jadwal Berhasil Diubah!</strong> E-Ticket &amp; QR Code baru sudah aktif untuk tanggal ' + state.departDate + '.';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900';
+          badge.textContent = 'Rescheduled';
+        } else if (allPaid) {
+          banner.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-950';
+          banner.innerHTML = '<strong>Tiket Berhasil Diterbitkan!</strong> Ketuk nama penumpang di bawah untuk melihat QR Code siap scan.';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900';
+          badge.textContent = 'Tiket Terbit';
+        } else if (paidCount > 0) {
+          banner.className = 'p-3 rounded-xl bg-sky-50 border border-sky-300 text-xs text-[#154360]';
+          banner.innerHTML = '<strong>Sebagian Lunas (' + paidCount + '/' + seated.length + ').</strong> Selesaikan pembayaran anggota lain di Layar 04.';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-[#154360]';
+          badge.textContent = 'Sebagian Lunas';
+        } else {
+          banner.className = 'p-3 rounded-xl bg-slate-100 border border-slate-300 text-xs text-slate-800';
+          banner.innerHTML = '<strong>Menunggu Pembayaran.</strong> Selesaikan pembayaran di Layar 04 agar tiket terbit.';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-800';
+          badge.textContent = 'Menunggu Bayar';
+        }
+
+        let infoHtml = '<div><div class="flex justify-between font-bold text-[#154360]"><span>Pergi: ' + f.airline + ' (' + f.id + ')</span><span>' + state.cabinClass + '</span></div>' +
+          '<p>' + state.departDate + ' • ' + f.depart + '–' + f.arrive + '</p>' + buildTransitTrackHtml(f, state.origin, state.dest) + '</div>';
+        if (state.tripType === 'roundtrip' && state.selectedReturnFlight) {
+          const rf = state.selectedReturnFlight;
+          infoHtml += '<div class="pt-1.5 border-t border-dashed border-slate-200"><div class="flex justify-between font-bold text-[#154360]"><span>Pulang: ' + rf.airline + ' (' + rf.id + ')</span></div>' +
+            '<p>' + state.returnDate + ' • ' + rf.depart + '–' + rf.arrive + '</p>' + buildTransitTrackHtml(rf, state.dest, state.origin) + '</div>';
+        }
+        document.getElementById('eticketFlightInfo').innerHTML = infoHtml;
+
+        document.getElementById('eticketPassengerList').innerHTML = state.passengers.map(function (p, i) {
+          const seatTxt = p.type === 'infant' ? 'Dipangku dewasa' : ('Kursi ' + (p.seat || '-') + (p.seatRandom ? ' (Acak Gratis)' : ''));
+          return '<button type="button" onclick="window.openBoardingPass(' + i + ')" class="w-full p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-[#2980B9] flex items-center justify-between text-left transition">' +
+            '<div><p class="text-xs font-extrabold text-[#154360]">' + (p.name || p.label) + '</p><p class="text-[10px] text-slate-600">' + seatTxt + '</p></div>' +
+            '<span class="text-[10px] font-extrabold text-[#2980B9]"><i class="fa-solid fa-qrcode mr-1"></i>Scan QR</span></button>';
+        }).join('');
+
+        document.getElementById('eticketTotalRow').innerHTML = '<span>Total Transaksi</span><span>' + formatIDR(getGrandTotal()) + '</span>';
+      }
+
+      window.openBoardingPass = function (idx) {
+        const p = state.passengers[idx];
+        const f = state.selectedOutboundFlight || FLIGHTS[0];
+        if (!p) return;
+        const intl = isInternational();
+        const docLabel = intl ? ('Paspor: ' + maskDoc(p.passport)) : ('NIK: ' + maskDoc(p.nik));
+        const meal = MEAL_OPTIONS.find(function (m) { return m.id === p.mealId; });
+        document.getElementById('bpPassengerName').textContent = p.name || p.label;
+        document.getElementById('bpContent').innerHTML =
+          buildQRCodeSVG('SKY842-' + f.id + '-' + (p.name || p.label) + '-' + (p.seat || 'INF')) +
+          '<p class="text-center text-[10px] font-bold text-slate-500">Tunjukkan QR Code ini saat check-in / boarding</p>' +
+          '<div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">' +
+            '<div><p class="text-[9px] text-slate-500 uppercase font-bold">PNR</p><p class="font-extrabold text-[#154360]">SKY842</p></div>' +
+            '<div><p class="text-[9px] text-slate-500 uppercase font-bold">Maskapai</p><p class="font-extrabold">' + f.id + '</p></div>' +
+            '<div><p class="text-[9px] text-slate-500 uppercase font-bold">Kursi</p><p class="font-extrabold text-[#154360]">' + (p.type === 'infant' ? 'Pangku' : ((p.seat || '-') + (p.seatRandom ? ' (Acak Gratis)' : ''))) + '</p></div>' +
+            '<div><p class="text-[9px] text-slate-500 uppercase font-bold">Bagasi</p><p class="font-extrabold">Kabin 7kg + ' + (f.baggageKg + (p.extraBagKg || 0)) + 'kg</p></div>' +
+            '<div class="col-span-2 pt-1 border-t border-slate-200"><p class="text-[10px] font-bold text-slate-600">' + docLabel + ' • ' + (meal ? meal.name : 'Tanpa Makan') + '</p></div>' +
+          '</div>' + buildTransitTrackHtml(f, state.origin, state.dest);
+        document.getElementById('boardingPassModal').classList.remove('hidden');
+      };
+
+      // =========================================================
+      // RESCHEDULE (TANPA MERESET DATA LAIN)
+      // =========================================================
+      window.openRescheduleModal = function () {
+        if (state.refundStatus) return;
+        const curr = state.selectedOutboundFlight || FLIGHTS[0];
+        document.getElementById('rescheduleOldCard').innerHTML = '<p class="text-[10px] font-bold text-slate-500 uppercase">Jadwal Pergi Saat Ini</p><p class="font-extrabold text-[#154360]">' + curr.airline + ' (' + curr.id + ') • ' + state.departDate + ' (' + curr.depart + '–' + curr.arrive + ')</p>';
+        document.getElementById('rescheduleDateInput').value = state.departDate;
+        state.pendingReschedule = null;
+
+        document.getElementById('rescheduleOptionsList').innerHTML = FLIGHTS.map(function (f) {
+          const isFree = (f.id === curr.id) || (f.basePrice <= curr.basePrice && state.cabinClass === 'First Class');
+          const diff = isFree ? 0 : Math.max(0, (f.basePrice - curr.basePrice)) + 150000;
+          return '<label class="block p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-[#2980B9]">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="flex items-start gap-2"><input type="radio" name="reschOpt" value="' + f.id + '" onchange="window.pickRescheduleOption(\'' + f.id + '\',' + diff + ')" class="mt-0.5 accent-[#154360]" />' +
+              '<div><p class="text-xs font-extrabold text-[#212F3D]">' + f.airline + ' (' + f.depart + '–' + f.arrive + ')</p><p class="text-[10px] text-slate-500">' + (f.transit === 0 ? 'Langsung' : 'Transit ' + f.transitVia) + '</p></div></div>' +
+              '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ' + (diff === 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-950') + '">' + (diff === 0 ? 'Gratis Rp0' : '+' + formatIDR(diff)) + '</span>' +
+            '</div></label>';
+        }).join('');
+        document.getElementById('rescheduleModal').classList.remove('hidden');
+      };
+
+      window.pickRescheduleOption = function (flightId, fee) {
+        state.pendingReschedule = { flightId: flightId, fee: fee };
+      };
+
+      window.proceedReschedule = function () {
+        if (!state.pendingReschedule) { showToast('Pilih salah satu jadwal baru terlebih dahulu.', 'error'); return; }
+        state.pendingReschedule.newDate = document.getElementById('rescheduleDateInput').value;
+        window.closeModal('rescheduleModal');
+        if (state.pendingReschedule.fee > 0) {
+          document.getElementById('reschedulePaySummary').innerHTML =
+            '<div class="flex justify-between"><span>Tanggal Baru:</span><strong>' + state.pendingReschedule.newDate + '</strong></div>' +
+            '<div class="flex justify-between"><span>Selisih Tarif &amp; Biaya Ubah:</span><strong class="text-[#154360]">' + formatIDR(state.pendingReschedule.fee) + '</strong></div>' +
+            '<p class="text-[10px] text-slate-600 pt-1">Data penumpang, kursi, bagasi, dan makanan tetap tersimpan utuh.</p>';
+          document.getElementById('reschedulePayModal').classList.remove('hidden');
+        } else {
+          state.departDate = state.pendingReschedule.newDate;
+          state.selectedOutboundFlight = FLIGHTS.find(function (f) { return f.id === state.pendingReschedule.flightId; }) || state.selectedOutboundFlight;
+          state.rescheduled = true;
+          state.pendingReschedule = null;
+          renderTicketStatus();
+          showToast('Reschedule gratis berhasil! Data lain tetap utuh.');
+        }
+      };
+
+      window.confirmPaidReschedule = function () {
+        if (!state.pendingReschedule) return;
+        state.departDate = state.pendingReschedule.newDate;
+        state.selectedOutboundFlight = FLIGHTS.find(function (f) { return f.id === state.pendingReschedule.flightId; }) || state.selectedOutboundFlight;
+        state.rescheduled = true;
+        state.pendingReschedule = null;
+        window.closeModal('reschedulePayModal');
+        renderTicketStatus();
+        showToast('Pembayaran selisih berhasil! E-Ticket baru aktif, data lain tetap utuh.');
+      };
+
+      // =========================================================
+      // REFUND + RESET TRANSAKSI BERIKUTNYA
+      // =========================================================
+      function resetBookingDataForNextTransaction() {
+        state.splitPaid = {};
+        state.ticketIssued = false;
+        state.rescheduled = false;
+        state.pendingReschedule = null;
+        state.ppStep = 1;
+        state.selectedReturnFlight = null;
+        state.randomSeatMode = false;
+        state.activeSeatPaxIndex = 0;
+        state.activeAddonPaxIndex = 0;
+        state.passengers.forEach(function (p) {
+          p.seat = null;
+          p.seatRandom = true;
+          p.extraBagKg = 0;
+          p.mealId = 'none';
+        });
+      }
+
+      window.openRefundModal = function () {
+        const total = getGrandTotal();
+        const rate = REFUND_RATE_BY_CLASS[state.cabinClass] || 0.75;
+        const admin = state.cabinClass === 'First Class' ? 0 : 25000;
+        const est = Math.max(0, Math.round(total * rate) - admin);
+        document.getElementById('refundCalcPreview').innerHTML =
+          '<div class="flex justify-between"><span>Total Tiket (' + state.cabinClass + ')</span><strong>' + formatIDR(total) + '</strong></div>' +
+          '<div class="flex justify-between"><span>Persentase Refund</span><strong>' + Math.round(rate * 100) + '%</strong></div>' +
+          '<div class="flex justify-between"><span>Biaya Admin</span><strong>' + formatIDR(admin) + '</strong></div>' +
+          '<div class="flex justify-between pt-1 border-t border-slate-200 text-[#154360] font-extrabold"><span>Estimasi Dana Bersih</span><span>' + formatIDR(est) + '</span></div>';
+        document.getElementById('refundModal').classList.remove('hidden');
+      };
+
+      window.confirmRefund = function () {
+        const total = getGrandTotal();
+        const rate = REFUND_RATE_BY_CLASS[state.cabinClass] || 0.75;
+        const admin = state.cabinClass === 'First Class' ? 0 : 25000;
+        const refNo = 'RN-SKY-' + Math.floor(1000 + Math.random() * 9000);
+        state.refundStatus = 'processing';
+        state.refundStage = 1;
+        state.refundMeta = {
+          refNo: refNo,
+          amount: Math.max(0, Math.round(total * rate) - admin),
+          reason: document.getElementById('refundReason').value,
+          method: document.getElementById('refundMethod').value
+        };
+        resetBookingDataForNextTransaction();
+        window.closeModal('refundModal');
+        renderTicketStatus();
+        showToast('Refund diajukan (' + refNo + '). Reschedule dikunci & data direset.');
+      };
+
+      window.advanceRefundStage = function () {
+        if (state.refundStage < 4) {
+          state.refundStage += 1;
+          renderTicketStatus();
+          showToast(state.refundStage >= 4 ? 'Refund selesai! Dana sudah masuk.' : 'Status refund diperbarui ke Tahap ' + state.refundStage + '/4.');
+        }
+      };
+
+      document.addEventListener('click', function (e) {
+        if (!e.target.closest('#originInput') && !e.target.closest('#originDropdown')) document.getElementById('originDropdown').classList.add('hidden');
+        if (!e.target.closest('#destInput') && !e.target.closest('#destDropdown')) document.getElementById('destDropdown').classList.add('hidden');
+      });
+
+      window.goToScreen('auth-login');
+    })();
+  </script>
+</body>
+</html>
